@@ -1,0 +1,3882 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CodeLearn — Python · C · C++</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/eclipse.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/skulpt/1.2.0/skulpt.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/skulpt/1.2.0/skulpt-stdlib.js"></script>
+<style>
+/* ═══════════════════════════════════════════
+   DESIGN SYSTEM — TOKENS
+═══════════════════════════════════════════ */
+:root {
+  --radius: 16px;
+  --radius-sm: 8px;
+  --transition: 0.3s cubic-bezier(.4,0,.2,1);
+  --font-display: 'Syne', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* Language accent colours */
+  --python: #f7c948;
+  --python-dim: rgba(247,201,72,0.12);
+  --c-lang: #6ee7f7;
+  --c-dim: rgba(110,231,247,0.12);
+  --cpp: #c084fc;
+  --cpp-dim: rgba(192,132,252,0.12);
+  --green: #4ade80;
+}
+
+/* DARK THEME (default) */
+[data-theme="dark"] {
+  --bg:        #080b14;
+  --bg2:       #0d1120;
+  --surface:   #111827;
+  --surface2:  #1a2236;
+  --surface3:  #222d42;
+  --border:    #1e2d45;
+  --text:      #e2e8f0;
+  --text-muted:#64748b;
+  --text-dim:  #94a3b8;
+  --heading:   #f8fafc;
+  --nav-bg:    rgba(8,11,20,0.85);
+  --card-shadow: 0 4px 32px rgba(0,0,0,0.5);
+  --cm-theme: dracula;
+}
+
+/* LIGHT THEME */
+[data-theme="light"] {
+  --bg:        #f0f4ff;
+  --bg2:       #e8eef8;
+  --surface:   #ffffff;
+  --surface2:  #f1f5fb;
+  --surface3:  #e4ecf7;
+  --border:    #cbd5e1;
+  --text:      #1e293b;
+  --text-muted:#64748b;
+  --text-dim:  #475569;
+  --heading:   #0f172a;
+  --nav-bg:    rgba(240,244,255,0.9);
+  --card-shadow: 0 4px 32px rgba(0,0,0,0.1);
+  --cm-theme: eclipse;
+}
+
+/* ═══════════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.7;
+  overflow-x: hidden;
+  transition: background var(--transition), color var(--transition);
+}
+
+/* ═══════════════════════════════════════════
+   ANIMATED BACKGROUND CANVAS
+═══════════════════════════════════════════ */
+#bg-canvas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.35;
+}
+
+/* ═══════════════════════════════════════════
+   TOP NAVIGATION
+═══════════════════════════════════════════ */
+.topnav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 1000;
+  background: var(--nav-bg);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 32px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: background var(--transition);
+}
+.nav-brand {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.2rem;
+  color: var(--heading);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+.nav-brand-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--python);
+  box-shadow: 0 0 12px var(--python);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%,100% { transform: scale(1); opacity: 1; }
+  50%      { transform: scale(1.4); opacity: 0.7; }
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.nav-btn {
+  background: none;
+  border: none;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 6px 14px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.nav-btn:hover,
+.nav-btn.active {
+  color: var(--heading);
+  background: var(--surface2);
+}
+.nav-btn.py.active  { color: var(--python); background: var(--python-dim); }
+.nav-btn.c.active   { color: var(--c-lang); background: var(--c-dim); }
+.nav-btn.cpp.active { color: var(--cpp);    background: var(--cpp-dim); }
+
+/* THEME TOGGLE */
+.theme-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 16px;
+}
+.theme-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.toggle-switch {
+  position: relative;
+  width: 44px; height: 24px;
+}
+.toggle-switch input { display: none; }
+.toggle-track {
+  position: absolute;
+  inset: 0;
+  background: var(--surface3);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+.toggle-thumb {
+  position: absolute;
+  top: 3px; left: 3px;
+  width: 16px; height: 16px;
+  background: var(--text-dim);
+  border-radius: 50%;
+  transition: transform 0.3s, background 0.3s;
+  pointer-events: none;
+}
+.toggle-switch input:checked + .toggle-track { background: var(--surface3); }
+.toggle-switch input:checked + .toggle-track + .toggle-thumb {
+  transform: translateX(20px);
+  background: var(--python);
+}
+
+/* ═══════════════════════════════════════════
+   PAGES / SPA ROUTING
+═══════════════════════════════════════════ */
+.page { display: none; position: relative; z-index: 1; padding-top: 60px; }
+.page.active { display: block; }
+
+/* ═══════════════════════════════════════════
+   HOME PAGE
+═══════════════════════════════════════════ */
+.home-hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 80px 24px 60px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Floating code symbols */
+.float-symbols {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.fsym {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: clamp(14px, 2vw, 22px);
+  color: var(--border);
+  animation: floatUp linear infinite;
+  opacity: 0;
+  white-space: nowrap;
+  user-select: none;
+}
+@keyframes floatUp {
+  0%   { opacity: 0; transform: translateY(0) rotate(0deg); }
+  10%  { opacity: 1; }
+  90%  { opacity: 0.3; }
+  100% { opacity: 0; transform: translateY(-100vh) rotate(15deg); }
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 30px;
+  padding: 6px 18px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 32px;
+  animation: fadeDown 0.8s ease both;
+}
+.hero-eyebrow-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+}
+
+.hero-title {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 8vw, 6.5rem);
+  font-weight: 800;
+  line-height: 1.0;
+  color: var(--heading);
+  margin-bottom: 10px;
+  animation: fadeDown 0.8s ease 0.1s both;
+  letter-spacing: -2px;
+}
+.hero-title .highlight-py  { color: var(--python); text-shadow: 0 0 40px rgba(247,201,72,0.3); }
+.hero-title .highlight-c   { color: var(--c-lang); text-shadow: 0 0 40px rgba(110,231,247,0.3); }
+.hero-title .highlight-cpp { color: var(--cpp);    text-shadow: 0 0 40px rgba(192,132,252,0.3); }
+
+.hero-subtitle {
+  font-size: clamp(1rem, 2.5vw, 1.25rem);
+  color: var(--text-dim);
+  max-width: 600px;
+  margin: 20px auto 50px;
+  font-weight: 300;
+  animation: fadeDown 0.8s ease 0.2s both;
+}
+
+/* Language cards */
+.lang-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px;
+  max-width: 920px;
+  width: 100%;
+  margin-bottom: 70px;
+  animation: fadeDown 0.8s ease 0.3s both;
+}
+.lang-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 32px 28px;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(.4,0,.2,1);
+  text-align: left;
+  position: relative;
+  overflow: hidden;
+}
+.lang-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.3s;
+  border-radius: var(--radius);
+}
+.lang-card.py::before  { background: radial-gradient(circle at 30% 30%, var(--python-dim), transparent 70%); }
+.lang-card.c::before   { background: radial-gradient(circle at 30% 30%, var(--c-dim), transparent 70%); }
+.lang-card.cpp::before { background: radial-gradient(circle at 30% 30%, var(--cpp-dim), transparent 70%); }
+.lang-card:hover::before { opacity: 1; }
+.lang-card:hover {
+  transform: translateY(-6px);
+  box-shadow: var(--card-shadow);
+}
+.lang-card.py:hover  { border-color: rgba(247,201,72,0.4); }
+.lang-card.c:hover   { border-color: rgba(110,231,247,0.4); }
+.lang-card.cpp:hover { border-color: rgba(192,132,252,0.4); }
+
+.lang-icon {
+  font-family: var(--font-mono);
+  font-size: 2.4rem;
+  font-weight: 700;
+  margin-bottom: 16px;
+  display: block;
+}
+.lang-card.py  .lang-icon { color: var(--python); }
+.lang-card.c   .lang-icon { color: var(--c-lang); }
+.lang-card.cpp .lang-icon { color: var(--cpp); }
+
+.lang-card h3 {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--heading);
+  margin-bottom: 8px;
+}
+.lang-card p {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+  margin-bottom: 20px;
+}
+.lang-card-chips {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  margin-bottom: 20px;
+}
+.chip-sm {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: var(--surface2);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+.lang-card-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 18px;
+  border-radius: 20px;
+  border: none;
+  cursor: pointer;
+  font-family: var(--font-body);
+  transition: all 0.2s;
+}
+.lang-card.py  .lang-card-btn { background: var(--python); color: #111; }
+.lang-card.c   .lang-card-btn { background: var(--c-lang); color: #111; }
+.lang-card.cpp .lang-card-btn { background: var(--cpp);    color: #111; }
+.lang-card-btn:hover { filter: brightness(1.1); transform: scale(1.04); }
+
+/* ── INTRO SECTION ── */
+.intro-section {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 24px 100px;
+}
+
+.section-heading {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 800;
+  color: var(--heading);
+  margin-bottom: 16px;
+}
+.section-heading span { color: var(--python); }
+
+.intro-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin: 32px 0;
+}
+.intro-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px 20px;
+  transition: border-color 0.2s, transform 0.2s;
+}
+.intro-card:hover { transform: translateY(-3px); border-color: var(--c-lang); }
+.intro-card-icon { font-size: 1.8rem; margin-bottom: 10px; }
+.intro-card h4 {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--heading);
+  margin-bottom: 6px;
+}
+.intro-card p { font-size: 0.83rem; color: var(--text-muted); }
+
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 28px 0;
+  font-size: 0.88rem;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.compare-table th {
+  background: var(--surface2);
+  padding: 12px 16px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.compare-table td {
+  background: var(--surface);
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-dim);
+}
+.compare-table tr:hover td { background: var(--surface2); }
+.compare-table .yes { color: var(--green); font-weight: 700; }
+.compare-table .no  { color: #f87171; }
+.compare-table .mid { color: var(--python); }
+.compare-table .py-col  { color: var(--python); font-weight: 700; }
+.compare-table .c-col   { color: var(--c-lang); font-weight: 700; }
+.compare-table .cpp-col { color: var(--cpp); font-weight: 700; }
+
+/* ═══════════════════════════════════════════
+   LANG PAGE SHARED STYLES
+═══════════════════════════════════════════ */
+.lang-page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 20px 80px;
+}
+
+/* Page hero banner */
+.page-hero {
+  text-align: center;
+  padding: 60px 24px 50px;
+  position: relative;
+}
+.page-hero::after {
+  content: '';
+  position: absolute;
+  left: 50%; transform: translateX(-50%);
+  bottom: 0;
+  width: 160px; height: 2px;
+  border-radius: 2px;
+}
+.page-hero.py::after  { background: var(--python); }
+.page-hero.c::after   { background: var(--c-lang); }
+.page-hero.cpp::after { background: var(--cpp); }
+
+.page-hero-label {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  padding: 5px 16px;
+  border-radius: 20px;
+  margin-bottom: 18px;
+}
+.page-hero.py  .page-hero-label { color: var(--python); background: var(--python-dim); border: 1px solid rgba(247,201,72,0.3); }
+.page-hero.c   .page-hero-label { color: var(--c-lang); background: var(--c-dim);     border: 1px solid rgba(110,231,247,0.3); }
+.page-hero.cpp .page-hero-label { color: var(--cpp);    background: var(--cpp-dim);   border: 1px solid rgba(192,132,252,0.3); }
+
+.page-hero h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 800;
+  color: var(--heading);
+  margin-bottom: 12px;
+  letter-spacing: -1px;
+}
+.page-hero p {
+  color: var(--text-dim);
+  font-size: 1rem;
+  max-width: 560px;
+  margin: 0 auto 28px;
+}
+.page-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.page-chip {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+/* Sticky sub-nav */
+.sub-nav {
+  position: sticky;
+  top: 60px;
+  z-index: 90;
+  background: var(--nav-bg);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 16px;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  transition: background var(--transition);
+}
+.sub-nav-btn {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 14px;
+  border-radius: 20px;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-family: var(--font-body);
+  transition: all 0.2s;
+}
+.sub-nav-btn:hover { color: var(--heading); background: var(--surface2); }
+
+/* ── CHAPTER ── */
+.chapter {
+  margin-top: 56px;
+}
+.chapter-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.ch-num {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+.py-page  .ch-num { color: var(--python); background: var(--python-dim); border: 1px solid rgba(247,201,72,0.25); }
+.c-page   .ch-num { color: var(--c-lang); background: var(--c-dim);     border: 1px solid rgba(110,231,247,0.25); }
+.cpp-page .ch-num { color: var(--cpp);    background: var(--cpp-dim);   border: 1px solid rgba(192,132,252,0.25); }
+
+.chapter h2 {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--heading);
+}
+
+/* ── CONTENT BLOCKS ── */
+.section { margin-bottom: 28px; }
+.section h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--c-lang);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.py-page  .section h3 { color: var(--python); }
+.c-page   .section h3 { color: var(--c-lang); }
+.cpp-page .section h3 { color: var(--cpp); }
+
+.section h3::before {
+  content: '';
+  display: inline-block;
+  width: 3px; height: 16px;
+  border-radius: 3px;
+}
+.py-page  .section h3::before { background: var(--python); }
+.c-page   .section h3::before { background: var(--c-lang); }
+.cpp-page .section h3::before { background: var(--cpp); }
+
+.section p { color: var(--text-dim); font-size: 0.93rem; margin-bottom: 10px; }
+
+.concept-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 16px 18px;
+  font-size: 0.88rem;
+  color: var(--text-dim);
+  margin: 12px 0;
+  line-height: 1.8;
+}
+.concept-box code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  background: var(--surface2);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+.py-page  .concept-box { border-left: 3px solid var(--python); }
+.c-page   .concept-box { border-left: 3px solid var(--c-lang); }
+.cpp-page .concept-box { border-left: 3px solid var(--cpp); }
+
+.note {
+  background: rgba(110,231,247,0.06);
+  border: 1px solid rgba(110,231,247,0.18);
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+  font-size: 0.87rem;
+  color: var(--c-lang);
+  margin: 12px 0;
+}
+.warning {
+  background: rgba(251,113,133,0.06);
+  border: 1px solid rgba(251,113,133,0.2);
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+  font-size: 0.87rem;
+  color: #fca5a5;
+  margin: 12px 0;
+}
+
+.ex-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--green);
+  margin: 14px 0 4px;
+}
+.output-preview {
+  background: #060910;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--green);
+  white-space: pre;
+  margin-bottom: 8px;
+}
+[data-theme="light"] .output-preview {
+  background: #1a1d2e;
+}
+
+/* Keyword grid */
+.kw-grid {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr;
+  gap: 1px;
+  background: var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  margin: 14px 0;
+  font-size: 0.85rem;
+}
+.kw-grid > div { background: var(--surface); padding: 9px 13px; }
+.kw-grid .kw-h { background: var(--surface2); font-weight: 800; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted); }
+.kw-grid code { font-family: var(--font-mono); font-size: 12px; color: var(--c-lang); }
+
+/* ── EDITOR BLOCK ── */
+.editor-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-top: 20px;
+  box-shadow: var(--card-shadow);
+  transition: border-color 0.2s;
+}
+.py-page  .editor-block:hover { border-color: rgba(247,201,72,0.3); }
+.c-page   .editor-block:hover { border-color: rgba(110,231,247,0.3); }
+.cpp-page .editor-block:hover { border-color: rgba(192,132,252,0.3); }
+
+.editor-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+}
+.editor-dots { display: flex; gap: 6px; align-items: center; }
+.dot { width: 10px; height: 10px; border-radius: 50%; }
+.dot-r { background: #ff5f57; }
+.dot-y { background: #febc2e; }
+.dot-g { background: #28c840; }
+.editor-title {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-left: 10px;
+}
+.editor-actions { display: flex; gap: 8px; align-items: center; }
+
+.btn-run {
+  border: none;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 12px;
+  padding: 6px 16px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #111;
+}
+.py-page  .btn-run { background: var(--python); }
+.c-page   .btn-run { background: var(--c-lang); }
+.cpp-page .btn-run { background: var(--cpp); }
+.btn-run:hover { filter: brightness(1.1); transform: scale(1.04); }
+
+.btn-reset {
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 12px;
+  padding: 5px 12px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-reset:hover { color: var(--text); border-color: var(--text-muted); }
+
+.CodeMirror {
+  font-family: var(--font-mono) !important;
+  font-size: 13px !important;
+  height: auto !important;
+  min-height: 100px;
+  max-height: 340px;
+  overflow-y: auto;
+}
+.CodeMirror-scroll { min-height: 100px; }
+
+.out-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 8px 16px 0;
+  background: #060910;
+  border-top: 1px solid var(--border);
+}
+[data-theme="light"] .out-label { background: #1a1d2e; }
+.out-area {
+  background: #060910;
+  padding: 8px 16px 14px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  min-height: 44px;
+  white-space: pre-wrap;
+}
+[data-theme="light"] .out-area { background: #1a1d2e; }
+.out-area.idle    { color: #3a4560; font-style: italic; }
+.out-area.success { color: var(--green); }
+.out-area.error   { color: #f87171; }
+
+/* ── EXERCISE ── */
+.exercise {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px 24px;
+  margin-top: 24px;
+  position: relative;
+  overflow: hidden;
+}
+.exercise::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 4px; height: 100%;
+  border-radius: 4px 0 0 4px;
+}
+.py-page  .exercise::before { background: var(--python); }
+.c-page   .exercise::before { background: var(--c-lang); }
+.cpp-page .exercise::before { background: var(--cpp); }
+
+.exercise-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.ex-badge {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 4px 12px;
+  border-radius: 20px;
+  color: #111;
+}
+.py-page  .ex-badge { background: var(--python); }
+.c-page   .ex-badge { background: var(--c-lang); }
+.cpp-page .ex-badge { background: var(--cpp); }
+.exercise h4 { font-family: var(--font-display); font-size: 0.95rem; font-weight: 700; color: var(--heading); }
+.exercise ol { padding-left: 20px; color: var(--text-dim); font-size: 0.9rem; }
+.exercise ol li { margin-bottom: 5px; }
+
+/* Divider */
+.divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border), transparent);
+  margin: 50px 0;
+}
+
+/* Summary table */
+.summary-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 20px 0;
+  font-size: 0.85rem;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.summary-table th {
+  background: var(--surface2);
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.summary-table td {
+  background: var(--surface);
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  color: var(--text-dim);
+}
+.summary-table td code { font-family: var(--font-mono); font-size: 12px; color: var(--c-lang); }
+.summary-table tr:hover td { background: var(--surface2); }
+
+/* Tips */
+.tips-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px,1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+.tip-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 18px;
+  transition: border-color 0.2s, transform 0.2s;
+}
+.tip-card:hover { transform: translateY(-2px); }
+.tip-num {
+  font-family: var(--font-mono);
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.py-page  .tip-num { color: var(--python); }
+.c-page   .tip-num { color: var(--c-lang); }
+.cpp-page .tip-num { color: var(--cpp); }
+.tip-card p { font-size: 0.85rem; color: var(--text-muted); }
+
+/* ── FOOTER ── */
+footer {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 40px 24px;
+  text-align: center;
+  position: relative;
+  z-index: 1;
+}
+.footer-logo {
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: var(--heading);
+  margin-bottom: 6px;
+}
+.footer-logo span { color: var(--python); }
+.footer-instructor {
+  font-family: var(--font-mono);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--python);
+  letter-spacing: 3px;
+  margin: 16px 0 6px;
+}
+.footer-role { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px; }
+.footer-contact {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 30px;
+  padding: 8px 20px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--c-lang);
+  margin-bottom: 20px;
+}
+.footer-langs {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin: 12px 0 20px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+.footer-copy { font-size: 12px; color: var(--text-muted); opacity: 0.4; }
+
+/* ── ANIMATIONS ── */
+@keyframes fadeDown {
+  from { opacity: 0; transform: translateY(-20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-in {
+  animation: fadeDown 0.5s ease both;
+}
+
+/* Scroll reveal */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 680px) {
+  .topnav { padding: 0 14px; }
+  .nav-links .nav-btn span { display: none; }
+  .lang-cards { grid-template-columns: 1fr; }
+  .intro-grid { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ANIMATED BACKGROUND -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- FLOATING CODE SYMBOLS -->
+<div class="float-symbols" id="floatSymbols"></div>
+
+<!-- ═══════════════════════════════════════════
+     TOP NAVIGATION
+═══════════════════════════════════════════ -->
+<nav class="topnav">
+  <a class="nav-brand" onclick="showPage('home')">
+    <span class="nav-brand-dot"></span>
+    CodeLearn
+  </a>
+  <div class="nav-links">
+    <button class="nav-btn active" id="nb-home" onclick="showPage('home')">🏠 <span>Home</span></button>
+    <button class="nav-btn py"   id="nb-python" onclick="showPage('python')">🐍 <span>Python</span></button>
+    <button class="nav-btn c"    id="nb-c"      onclick="showPage('c')">⚙️ <span>C</span></button>
+    <button class="nav-btn cpp"  id="nb-cpp"    onclick="showPage('cpp')">🔷 <span>C++</span></button>
+
+    <div class="theme-toggle">
+      <span class="theme-label" id="theme-label">🌙</span>
+      <label class="toggle-switch">
+        <input type="checkbox" id="themeToggle" onchange="toggleTheme()"/>
+        <div class="toggle-track"></div>
+        <div class="toggle-thumb"></div>
+      </label>
+      <span class="theme-label">☀️</span>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════
+     HOME PAGE
+═══════════════════════════════════════════ -->
+<div class="page active" id="page-home">
+  <div class="home-hero">
+    <div class="hero-eyebrow">
+      <span class="hero-eyebrow-dot"></span>
+      Interactive Programming Lessons
+    </div>
+    <h1 class="hero-title">
+      Learn to<br/>
+      <span class="highlight-py">Code</span>
+      <span class="highlight-c"> &amp;</span>
+      <span class="highlight-cpp"> Create</span>
+    </h1>
+    <p class="hero-subtitle">
+      Master Python, C, and C++ through interactive lessons with live code editors.
+      No setup required — start coding right in your browser.
+    </p>
+
+    <div class="lang-cards">
+      <!-- Python -->
+      <div class="lang-card py" onclick="showPage('python')">
+        <span class="lang-icon">Py</span>
+        <h3>Python</h3>
+        <p>The friendliest language to start with. Clean syntax, powerful libraries, used in AI, data science, and web development.</p>
+        <div class="lang-card-chips">
+          <span class="chip-sm">Beginner Friendly</span>
+          <span class="chip-sm">Interpreted</span>
+          <span class="chip-sm">Dynamic Typing</span>
+        </div>
+        <button class="lang-card-btn">Start Learning →</button>
+      </div>
+
+      <!-- C -->
+      <div class="lang-card c" onclick="showPage('c')">
+        <span class="lang-icon">C</span>
+        <h3>C Language</h3>
+        <p>The mother of modern programming. Low-level power, blazing speed. Foundation for understanding how computers actually work.</p>
+        <div class="lang-card-chips">
+          <span class="chip-sm">Systems Programming</span>
+          <span class="chip-sm">Compiled</span>
+          <span class="chip-sm">Static Typing</span>
+        </div>
+        <button class="lang-card-btn">Start Learning →</button>
+      </div>
+
+      <!-- C++ -->
+      <div class="lang-card cpp" onclick="showPage('cpp')">
+        <span class="lang-icon">C++</span>
+        <h3>C++</h3>
+        <p>The powerhouse. Extends C with object-oriented features. Used in game engines, operating systems, and high-performance apps.</p>
+        <div class="lang-card-chips">
+          <span class="chip-sm">OOP + Procedural</span>
+          <span class="chip-sm">Compiled</span>
+          <span class="chip-sm">Multi-paradigm</span>
+        </div>
+        <button class="lang-card-btn">Start Learning →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INTRO SECTION -->
+  <div class="intro-section">
+    <div class="reveal">
+      <h2 class="section-heading">What is <span>Programming?</span></h2>
+      <p style="color:var(--text-dim); margin-bottom:24px; font-size:0.95rem;">
+        Programming is the art of giving instructions to a computer. Just like you follow a recipe to cook a dish,
+        a computer follows a program — a precise set of instructions — to perform a task.
+        Every app, website, game, and smart device runs on code written by programmers.
+      </p>
+    </div>
+
+    <div class="intro-grid reveal">
+      <div class="intro-card">
+        <div class="intro-card-icon">💡</div>
+        <h4>Algorithm</h4>
+        <p>A step-by-step solution to a problem. The recipe before the code.</p>
+      </div>
+      <div class="intro-card">
+        <div class="intro-card-icon">🔤</div>
+        <h4>Syntax</h4>
+        <p>The grammar rules of a programming language. Every language has its own.</p>
+      </div>
+      <div class="intro-card">
+        <div class="intro-card-icon">⚙️</div>
+        <h4>Compiler / Interpreter</h4>
+        <p>Translates your human-readable code into machine instructions.</p>
+      </div>
+      <div class="intro-card">
+        <div class="intro-card-icon">🐛</div>
+        <h4>Debugging</h4>
+        <p>Finding and fixing errors (bugs) in your program. A core skill!</p>
+      </div>
+      <div class="intro-card">
+        <div class="intro-card-icon">📦</div>
+        <h4>Variables</h4>
+        <p>Named containers that store data — numbers, text, lists, and more.</p>
+      </div>
+      <div class="intro-card">
+        <div class="intro-card-icon">🔄</div>
+        <h4>Control Flow</h4>
+        <p>Conditions and loops that control which code runs and how many times.</p>
+      </div>
+      <div class="intro-card">
+        <div class="intro-card-icon">🧩</div>
+        <h4>Functions</h4>
+        <p>Reusable blocks of code that perform a specific task when called.</p>
+      </div>
+      <div class="intro-card">
+        <div class="intro-card-icon">🏗️</div>
+        <h4>Data Structures</h4>
+        <p>Ways of organising data — arrays, lists, stacks, trees, and more.</p>
+      </div>
+    </div>
+
+    <div class="reveal" style="margin-top:48px;">
+      <h2 class="section-heading">Which Language Should <span>You Choose?</span></h2>
+      <p style="color:var(--text-dim); margin-bottom:20px; font-size:0.92rem;">
+        All three languages covered here are excellent choices. Here's a quick comparison to help you understand their strengths.
+      </p>
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>Feature</th>
+            <th class="py-col">Python 🐍</th>
+            <th class="c-col">C ⚙️</th>
+            <th class="cpp-col">C++ 🔷</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Best for beginners</td><td class="yes">✔ Excellent</td><td class="mid">⚡ Moderate</td><td class="mid">⚡ Moderate</td></tr>
+          <tr><td>Execution speed</td><td class="no">Slower</td><td class="yes">✔ Fastest</td><td class="yes">✔ Very Fast</td></tr>
+          <tr><td>Memory control</td><td class="no">Automatic</td><td class="yes">✔ Manual</td><td class="yes">✔ Manual</td></tr>
+          <tr><td>Object-Oriented</td><td class="yes">✔ Yes</td><td class="no">✘ No</td><td class="yes">✔ Yes</td></tr>
+          <tr><td>Code length</td><td class="yes">Short &amp; clean</td><td class="mid">Medium</td><td class="mid">Medium–Long</td></tr>
+          <tr><td>Used in</td><td>AI, Data, Web</td><td>OS, Embedded</td><td>Games, Systems</td></tr>
+          <tr><td>Type system</td><td class="mid">Dynamic</td><td class="yes">Static</td><td class="yes">Static</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="reveal" style="margin-top:48px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:28px;">
+      <h2 class="section-heading" style="font-size:1.3rem;">🗺️ Your Learning <span>Path</span></h2>
+      <p style="color:var(--text-dim); font-size:0.9rem; margin-bottom:16px;">We recommend this order for absolute beginners:</p>
+      <div style="display:flex; flex-wrap:wrap; gap:0; align-items:center; justify-content:center;">
+        <div style="text-align:center; padding:16px 20px;">
+          <div style="font-size:2rem; margin-bottom:6px;">🐍</div>
+          <div style="font-family:var(--font-display); font-weight:700; color:var(--python);">Python</div>
+          <div style="font-size:11px; color:var(--text-muted);">Start here</div>
+        </div>
+        <div style="color:var(--border); font-size:1.5rem; padding:0 8px;">→</div>
+        <div style="text-align:center; padding:16px 20px;">
+          <div style="font-size:2rem; margin-bottom:6px;">⚙️</div>
+          <div style="font-family:var(--font-display); font-weight:700; color:var(--c-lang);">C</div>
+          <div style="font-size:11px; color:var(--text-muted);">Then deepen</div>
+        </div>
+        <div style="color:var(--border); font-size:1.5rem; padding:0 8px;">→</div>
+        <div style="text-align:center; padding:16px 20px;">
+          <div style="font-size:2rem; margin-bottom:6px;">🔷</div>
+          <div style="font-family:var(--font-display); font-weight:700; color:var(--cpp);">C++</div>
+          <div style="font-size:11px; color:var(--text-muted);">Then expand</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     PYTHON PAGE
+═══════════════════════════════════════════ -->
+<div class="page" id="page-python">
+  <div class="page-hero py">
+    <div class="page-hero-label">🐍 Python</div>
+    <h1>Python Programming</h1>
+    <p>A beginner-friendly, powerful language used in AI, data science, automation, and web development.</p>
+    <div class="page-chips">
+      <span class="page-chip">Variables</span><span class="page-chip">Conditionals</span>
+      <span class="page-chip">Loops</span><span class="page-chip">Functions</span>
+      <span class="page-chip">Lists &amp; Strings</span><span class="page-chip">Dictionaries</span>
+      <span class="page-chip">Tuples &amp; Sets</span><span class="page-chip">File Handling</span>
+      <span class="page-chip">Error Handling</span><span class="page-chip">OOP</span><span class="page-chip">Modules</span>
+    </div>
+  </div>
+
+  <nav class="sub-nav">
+    <button class="sub-nav-btn" onclick="scrollToId('py-ch1')">Variables</button>
+    <button class="sub-nav-btn" onclick="scrollToId('py-ch2')">Conditionals</button>
+    <button class="sub-nav-btn" onclick="scrollToId('py-ch3')">Loops</button>
+    <button class="sub-nav-btn" onclick="scrollToId('py-ch4')">Functions</button>
+    <button class="sub-nav-btn" onclick="scrollToId('py-ch5')">Lists &amp; Strings</button>
+    <button class="sub-nav-btn" onclick="scrollToId('py-ch6')">Dictionaries</button>
+    <button class="sub-nav-btn" onclick="scrollToId('py-ch7')">Tuples &amp; Sets</button>
+    <button class="sub-nav-btn" onclick="scrollToId('py-ch8')">File Handling</button>
+    <button class="sub-nav-btn" onclick="scrollToId('py-ch9')">Error Handling</button>
+    <button class="sub-nav-btn" onclick="scrollToId('py-ch10')">OOP</button>
+    <button class="sub-nav-btn" onclick="scrollToId('py-ch11')">Modules</button>
+    <button class="sub-nav-btn" onclick="scrollToId('py-summary')">Summary</button>
+  </nav>
+
+  <div class="lang-page py-page">
+
+    <!-- CH1 -->
+    <div class="chapter reveal" id="py-ch1">
+      <div class="chapter-header">
+        <span class="ch-num">Ch 01</span><h2>Variables, Data Types &amp; I/O</h2>
+      </div>
+      <div class="section">
+        <h3>Variables &amp; Data Types</h3>
+        <p>A variable stores data. Python automatically detects the type — no need to declare it explicitly.</p>
+        <div class="kw-grid">
+          <div class="kw-h">Type</div><div class="kw-h">Description</div><div class="kw-h">Example</div>
+          <div><code>int</code></div><div>Whole numbers</div><div><code>age = 15</code></div>
+          <div><code>float</code></div><div>Decimal numbers</div><div><code>pi = 3.14</code></div>
+          <div><code>str</code></div><div>Text</div><div><code>name = "Rohan"</code></div>
+          <div><code>bool</code></div><div>True / False</div><div><code>passed = True</code></div>
+        </div>
+        <div class="concept-box"><code>input()</code> always returns a string. Convert with <code>int(input())</code> or <code>float(input())</code> for numbers.<br/>Use <code>type(x)</code> to check any variable's type. Use f-strings: <code>f"Hello {name}"</code> for clean output.</div>
+      </div>
+      <div class="editor-block">
+        <div class="editor-topbar">
+          <div style="display:flex;align-items:center;">
+            <div class="editor-dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div>
+            <span class="editor-title">✏️ Try It — Variables &amp; Data Types</span>
+          </div>
+          <div class="editor-actions">
+            <button class="btn-reset" onclick="resetEd('py1')">↺ Reset</button>
+            <button class="btn-run" onclick="runPy('py1')">▶ Run</button>
+          </div>
+        </div>
+        <textarea id="py1">
+name = "Aanya"
+age = 15
+marks = 92.5
+passed = True
+
+print(f"Name: {name}")
+print(f"Age: {age}")
+print(f"Marks: {marks}")
+print(f"Passed: {passed}")
+print()
+print("Types:", type(name), type(age), type(marks))
+
+# Arithmetic
+maths, science, english = 88, 92, 85
+total   = maths + science + english
+average = total / 3
+print(f"\nTotal: {total}, Average: {average:.2f}")
+
+# User input (will prompt a dialog)
+# student = input("Enter your name: ")
+# print(f"Hello, {student}!")</textarea>
+        <div class="out-label">▶ Output</div>
+        <div class="out-area idle" id="out-py1">Click ▶ Run to execute...</div>
+      </div>
+      <div class="exercise">
+        <div class="exercise-top"><span class="ex-badge">Exercise</span><h4>Variables &amp; Input</h4></div>
+        <ol>
+          <li>Declare variables for your name, city, and favourite subject. Print them using f-strings.</li>
+          <li>Ask for two numbers and print their sum, difference, product, quotient, and remainder.</li>
+          <li>Use <code>type()</code> to verify the data type of each variable you create.</li>
+        </ol>
+      </div>
+    </div><div class="divider"></div>
+
+    <!-- CH2 -->
+    <div class="chapter reveal" id="py-ch2">
+      <div class="chapter-header"><span class="ch-num">Ch 02</span><h2>Conditionals — if / elif / else</h2></div>
+      <div class="section">
+        <h3>Decision Making</h3>
+        <p>Conditionals let your program choose different actions based on conditions — just like real-life decisions.</p>
+        <div class="concept-box">
+          Operators: <code>==</code> <code>!=</code> <code>&gt;</code> <code>&lt;</code> <code>&gt;=</code> <code>&lt;=</code><br/>
+          Logical: <code>and</code> <code>or</code> <code>not</code><br/>
+          Shorthand: <code>x = "Even" if n%2==0 else "Odd"</code>
+        </div>
+        <div class="note">💡 Indentation is mandatory in Python. Use 4 spaces inside every <code>if/else</code> block.</div>
+      </div>
+      <div class="editor-block">
+        <div class="editor-topbar">
+          <div style="display:flex;align-items:center;"><div class="editor-dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><span class="editor-title">✏️ Try It — Conditionals</span></div>
+          <div class="editor-actions"><button class="btn-reset" onclick="resetEd('py2')">↺ Reset</button><button class="btn-run" onclick="runPy('py2')">▶ Run</button></div>
+        </div>
+        <textarea id="py2">
+marks = 78
+
+# Pass or Fail
+if marks >= 35:
+    print("Result: PASS")
+else:
+    print("Result: FAIL")
+
+# Grade calculator
+if   marks >= 90: grade = "A+"
+elif marks >= 80: grade = "A"
+elif marks >= 70: grade = "B"
+elif marks >= 60: grade = "C"
+elif marks >= 35: grade = "D"
+else:             grade = "F"
+print(f"Grade: {grade}")
+
+# Logical operators
+age = 16
+is_student = True
+if age < 18 and is_student:
+    print("School student.")
+if not age >= 18:
+    print("Not yet 18.")
+
+# Ternary / shorthand
+n = 42
+result = "Even" if n % 2 == 0 else "Odd"
+print(f"{n} is {result}")
+
+# Nested if
+score = 95
+if score >= 90:
+    if score == 100:
+        print("Perfect score!")
+    else:
+        print("Excellent performance!")</textarea>
+        <div class="out-label">▶ Output</div>
+        <div class="out-area idle" id="out-py2">Click ▶ Run to execute...</div>
+      </div>
+      <div class="exercise">
+        <div class="exercise-top"><span class="ex-badge">Exercise</span><h4>Conditionals</h4></div>
+        <ol>
+          <li>Check if a number is positive, negative, or zero.</li>
+          <li>Given three numbers, find the largest using <code>if/elif/else</code>.</li>
+          <li>Build a simple login: set a password, check if the user's guess is correct.</li>
+        </ol>
+      </div>
+    </div><div class="divider"></div>
+
+    <!-- CH3 -->
+    <div class="chapter reveal" id="py-ch3">
+      <div class="chapter-header"><span class="ch-num">Ch 03</span><h2>Loops — for &amp; while</h2></div>
+      <div class="section">
+        <h3>Repeating Code</h3>
+        <p>Loops execute a block of code repeatedly. Use <code>for</code> when the count is known; <code>while</code> when based on a condition.</p>
+        <div class="concept-box"><code>range(start, stop, step)</code> — generates a sequence of numbers<br/><code>break</code> — exit loop immediately &nbsp;|&nbsp; <code>continue</code> — skip this iteration &nbsp;|&nbsp; <code>pass</code> — do nothing placeholder</div>
+        <div class="warning">⚠️ Always ensure a <code>while</code> loop's condition eventually becomes False — otherwise it runs forever!</div>
+      </div>
+      <div class="editor-block">
+        <div class="editor-topbar">
+          <div style="display:flex;align-items:center;"><div class="editor-dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><span class="editor-title">✏️ Try It — Loops</span></div>
+          <div class="editor-actions"><button class="btn-reset" onclick="resetEd('py3')">↺ Reset</button><button class="btn-run" onclick="runPy('py3')">▶ Run</button></div>
+        </div>
+        <textarea id="py3">
+# for loop
+print("1 to 5:", end=" ")
+for i in range(1, 6):
+    print(i, end=" ")
+print()
+
+# Sum
+total = 0
+for i in range(1, 11):
+    total += i
+print(f"Sum 1–10 = {total}")
+
+# Multiplication table
+print("\nTable of 5:")
+for i in range(1, 11):
+    print(f"  5 x {i:2d} = {5*i}")
+
+# while loop
+print("\nCountdown:")
+n = 5
+while n > 0:
+    print(n, end=" ")
+    n -= 1
+print("🚀 Go!")
+
+# continue — skip even numbers
+print("\nOdd numbers:")
+for i in range(1, 11):
+    if i % 2 == 0:
+        continue
+    print(i, end=" ")
+print()
+
+# Nested loop — pattern
+print("\nPattern:")
+for row in range(1, 5):
+    print("★ " * row)</textarea>
+        <div class="out-label">▶ Output</div>
+        <div class="out-area idle" id="out-py3">Click ▶ Run to execute...</div>
+      </div>
+      <div class="exercise">
+        <div class="exercise-top"><span class="ex-badge">Exercise</span><h4>Loops</h4></div>
+        <ol>
+          <li>Print the multiplication table of any number using a <code>for</code> loop.</li>
+          <li>Use a <code>while</code> loop to find the sum of digits of a number (e.g. 1234 → 10).</li>
+          <li>Print a right-angled number triangle using nested loops.</li>
+        </ol>
+      </div>
+    </div><div class="divider"></div>
+
+    <!-- CH4 -->
+    <div class="chapter reveal" id="py-ch4">
+      <div class="chapter-header"><span class="ch-num">Ch 04</span><h2>Functions</h2></div>
+      <div class="section">
+        <h3>Reusable Code Blocks</h3>
+        <p>A function is a named block of code that performs a task. Define once, call many times. Functions make code clean, reusable, and easy to test.</p>
+        <div class="concept-box">
+          <code>def name(params): ... return value</code><br/>
+          <code>lambda x: x*x</code> — one-liner anonymous function<br/>
+          <code>*args</code> — variable positional arguments &nbsp;|&nbsp; <code>**kwargs</code> — keyword arguments<br/>
+          Default param: <code>def greet(name="Student"):</code>
+        </div>
+      </div>
+      <div class="editor-block">
+        <div class="editor-topbar">
+          <div style="display:flex;align-items:center;"><div class="editor-dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><span class="editor-title">✏️ Try It — Functions</span></div>
+          <div class="editor-actions"><button class="btn-reset" onclick="resetEd('py4')">↺ Reset</button><button class="btn-run" onclick="runPy('py4')">▶ Run</button></div>
+        </div>
+        <textarea id="py4">
+# Basic function
+def greet(name="Student"):
+    print(f"Hello, {name}! Welcome to Python.")
+
+greet("Aanya")
+greet()
+
+# Return value
+def area(l, b):
+    return l * b
+
+print(f"\nArea of 8x5 = {area(8, 5)}")
+
+# Multiple return values
+def stats(nums):
+    return min(nums), max(nums), sum(nums)/len(nums)
+
+lo, hi, avg = stats([78, 92, 85, 67, 90])
+print(f"Low={lo}, High={hi}, Avg={avg:.1f}")
+
+# *args
+def total(*marks):
+    return sum(marks)
+
+print(f"Total: {total(80, 90, 75, 88)}")
+
+# Lambda
+square = lambda x: x ** 2
+cube   = lambda x: x ** 3
+print(f"Square of 7 = {square(7)}")
+print(f"Cube of 4   = {cube(4)}")
+
+# Recursive function
+def factorial(n):
+    return 1 if n <= 1 else n * factorial(n-1)
+
+print(f"\n5! = {factorial(5)}")
+print(f"7! = {factorial(7)}")</textarea>
+        <div class="out-label">▶ Output</div>
+        <div class="out-area idle" id="out-py4">Click ▶ Run to execute...</div>
+      </div>
+      <div class="exercise">
+        <div class="exercise-top"><span class="ex-badge">Exercise</span><h4>Functions</h4></div>
+        <ol>
+          <li>Write <code>is_prime(n)</code> that returns <code>True</code> if n is prime.</li>
+          <li>Write <code>fibonacci(n)</code> that prints the first n Fibonacci numbers.</li>
+          <li>Write a function using <code>*args</code> that returns the largest from any set of numbers.</li>
+        </ol>
+      </div>
+    </div><div class="divider"></div>
+
+    <!-- CH5 -->
+    <div class="chapter reveal" id="py-ch5">
+      <div class="chapter-header"><span class="ch-num">Ch 05</span><h2>Lists &amp; Strings</h2></div>
+      <div class="section">
+        <h3>Lists</h3>
+        <p>Ordered, mutable collections. Can hold any data type. Supports indexing, slicing, and a rich set of methods.</p>
+        <div class="concept-box">
+          Methods: <code>.append()</code> <code>.remove()</code> <code>.sort()</code> <code>.reverse()</code> <code>.pop()</code> <code>.insert()</code> <code>.count()</code><br/>
+          Comprehension: <code>[x**2 for x in range(5)]</code><br/>
+          Slicing: <code>lst[1:4]</code> &nbsp; Reverse: <code>lst[::-1]</code>
+        </div>
+        <h3>Strings</h3>
+        <p>Immutable sequences of characters. Rich set of built-in methods.</p>
+        <div class="concept-box">
+          <code>.upper()</code> <code>.lower()</code> <code>.strip()</code> <code>.split()</code> <code>.replace()</code> <code>.find()</code> <code>.startswith()</code> <code>.endswith()</code><br/>
+          f-strings: <code>f"Hello {name}, you scored {score:.1f}"</code>
+        </div>
+      </div>
+      <div class="editor-block">
+        <div class="editor-topbar">
+          <div style="display:flex;align-items:center;"><div class="editor-dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><span class="editor-title">✏️ Try It — Lists &amp; Strings</span></div>
+          <div class="editor-actions"><button class="btn-reset" onclick="resetEd('py5')">↺ Reset</button><button class="btn-run" onclick="runPy('py5')">▶ Run</button></div>
+        </div>
+        <textarea id="py5">
+# LIST OPERATIONS
+marks = [78, 85, 90, 62, 88]
+print("Marks:", marks)
+print(f"Max={max(marks)}, Min={min(marks)}, Sum={sum(marks)}")
+marks.append(95)
+marks.sort()
+print("Sorted:", marks)
+
+# List comprehension
+squares = [x**2 for x in range(1, 7)]
+evens   = [x for x in range(20) if x % 2 == 0]
+print("Squares:", squares)
+print("Evens:", evens)
+
+# Loop through list
+students = ["Aanya", "Rohan", "Priya", "Sam"]
+for s in students:
+    print(f"  Hello, {s}!")
+
+# STRING OPERATIONS
+sentence = "Python Programming is Fun"
+print("\nOriginal:", sentence)
+print("Upper:", sentence.upper())
+print("Lower:", sentence.lower())
+print("Length:", len(sentence))
+print("Words:", sentence.split())
+print("Replace:", sentence.replace("Fun", "Awesome"))
+print("First 6 chars:", sentence[:6])
+print("Reversed:", sentence[::-1])
+print("Starts with Python:", sentence.startswith("Python"))</textarea>
+        <div class="out-label">▶ Output</div>
+        <div class="out-area idle" id="out-py5">Click ▶ Run to execute...</div>
+      </div>
+      <div class="exercise">
+        <div class="exercise-top"><span class="ex-badge">Exercise</span><h4>Lists &amp; Strings</h4></div>
+        <ol>
+          <li>Create a list of 5 city names. Sort and print them alphabetically.</li>
+          <li>Use comprehension to generate cubes of 1–10.</li>
+          <li>Count vowels, words, and characters in a sentence string.</li>
+        </ol>
+      </div>
+    </div><div class="divider"></div>
+
+    <!-- CH6 -->
+    <div class="chapter reveal" id="py-ch6">
+      <div class="chapter-header"><span class="ch-num">Ch 06</span><h2>Dictionaries</h2></div>
+      <div class="section">
+        <h3>Key-Value Pairs</h3>
+        <p>Dictionaries store data as <strong>key: value</strong> pairs. Keys are unique. Great for structured data like student records.</p>
+        <div class="concept-box">
+          <code>d = {"name": "Rohan", "age": 15}</code><br/>
+          Access: <code>d["name"]</code> or <code>d.get("name")</code><br/>
+          Methods: <code>.keys()</code> <code>.values()</code> <code>.items()</code> <code>.update()</code> <code>.pop()</code>
+        </div>
+      </div>
+      <div class="editor-block">
+        <div class="editor-topbar">
+          <div style="display:flex;align-items:center;"><div class="editor-dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><span class="editor-title">✏️ Try It — Dictionaries</span></div>
+          <div class="editor-actions"><button class="btn-reset" onclick="resetEd('py6')">↺ Reset</button><button class="btn-run" onclick="runPy('py6')">▶ Run</button></div>
+        </div>
+        <textarea id="py6">
+student = {"name": "Rohan", "age": 15, "grade": "A", "marks": 92}
+
+print("Name:", student["name"])
+print("Marks:", student.get("marks"))
+
+student["city"] = "Mumbai"
+student["age"]  = 16
+print("Updated:", student)
+
+print("\nKeys:", list(student.keys()))
+print("Values:", list(student.values()))
+
+print("\nDetails:")
+for key, val in student.items():
+    print(f"  {key}: {val}")
+
+# Marks dictionary
+subjects = {"Maths": 90, "Science": 85, "English": 78, "Hindi": 88}
+avg = sum(subjects.values()) / len(subjects)
+print(f"\nAverage marks: {avg:.1f}")
+
+# Nested dictionary
+classroom = {
+    "Aanya": {"marks": 95, "grade": "A+"},
+    "Rohan": {"marks": 80, "grade": "A"},
+    "Priya": {"marks": 70, "grade": "B"},
+}
+for name, info in classroom.items():
+    print(f"{name}: {info['marks']} ({info['grade']})")</textarea>
+        <div class="out-label">▶ Output</div>
+        <div class="out-area idle" id="out-py6">Click ▶ Run to execute...</div>
+      </div>
+      <div class="exercise">
+        <div class="exercise-top"><span class="ex-badge">Exercise</span><h4>Dictionaries</h4></div>
+        <ol><li>Create a phonebook with 4 contacts; add and remove one entry.</li><li>Count word frequency in a sentence using a dictionary.</li><li>Find the topper from a nested dictionary of student marks.</li></ol>
+      </div>
+    </div><div class="divider"></div>
+
+    <!-- CH7 -->
+    <div class="chapter reveal" id="py-ch7">
+      <div class="chapter-header"><span class="ch-num">Ch 07</span><h2>Tuples &amp; Sets</h2></div>
+      <div class="section">
+        <h3>Tuples — Immutable Sequences</h3>
+        <div class="concept-box">Created with <code>( )</code>. Cannot be changed after creation. Faster than lists. Use for fixed data (coordinates, RGB colours, days).<br/>Unpacking: <code>x, y = (3, 7)</code></div>
+        <h3>Sets — Unique Values</h3>
+        <div class="concept-box">Created with <code>{ }</code>. No duplicates. Unordered. Powerful for set operations:<br/><code>union(|)</code> &nbsp; <code>intersection(&amp;)</code> &nbsp; <code>difference(-)</code> &nbsp; <code>symmetric_difference(^)</code></div>
+      </div>
+      <div class="editor-block">
+        <div class="editor-topbar">
+          <div style="display:flex;align-items:center;"><div class="editor-dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><span class="editor-title">✏️ Try It — Tuples &amp; Sets</span></div>
+          <div class="editor-actions"><button class="btn-reset" onclick="resetEd('py7')">↺ Reset</button><button class="btn-run" onclick="runPy('py7')">▶ Run</button></div>
+        </div>
+        <textarea id="py7">
+# TUPLES
+point = (3, 7)
+print("Point:", point, "X:", point[0], "Y:", point[1])
+
+days = ("Mon","Tue","Wed","Thu","Fri","Sat","Sun")
+print("Weekdays:", days[:5])
+print("Weekend:", days[5:])
+
+name, age, grade = ("Aanya", 15, "A")
+print(f"\n{name}, Age {age}, Grade {grade}")
+
+# SETS
+fruits = {"apple","mango","banana","apple","mango"}
+print("\nSet (auto-unique):", fruits)
+fruits.add("orange")
+print("After add:", fruits)
+
+A = {"Aanya","Rohan","Priya","Sam"}
+B = {"Priya","Sam","Raj","Meera"}
+print("\nUnion:", A | B)
+print("Intersection:", A & B)
+print("Only in A:", A - B)
+
+# Remove duplicates from list
+nums = [1,2,2,3,4,4,5,1,3]
+unique = sorted(set(nums))
+print("\nOriginal:", nums)
+print("Unique:", unique)</textarea>
+        <div class="out-label">▶ Output</div>
+        <div class="out-area idle" id="out-py7">Click ▶ Run to execute...</div>
+      </div>
+      <div class="exercise">
+        <div class="exercise-top"><span class="ex-badge">Exercise</span><h4>Tuples &amp; Sets</h4></div>
+        <ol><li>Store 12 months in a tuple; print only Q1 (Jan–Mar).</li><li>Find students in both Section A and Section B using set intersection.</li><li>Remove duplicates from a list using a set and print sorted output.</li></ol>
+      </div>
+    </div><div class="divider"></div>
+
+    <!-- CH8 -->
+    <div class="chapter reveal" id="py-ch8">
+      <div class="chapter-header"><span class="ch-num">Ch 08</span><h2>File Handling</h2></div>
+      <div class="section">
+        <h3>Reading &amp; Writing Files</h3>
+        <div class="concept-box">
+          Modes: <code>"r"</code> read · <code>"w"</code> write (overwrite) · <code>"a"</code> append · <code>"r+"</code> read+write<br/>
+          Always use: <code>with open("file.txt", "r") as f:</code> — auto-closes the file safely.
+        </div>
+        <div class="note">💡 File I/O writes to disk — run this code locally in Python IDLE or VS Code. The editor below shows the correct syntax to study.</div>
+      </div>
+      <div class="editor-block">
+        <div class="editor-topbar">
+          <div style="display:flex;align-items:center;"><div class="editor-dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><span class="editor-title">✏️ Study It — File Handling</span></div>
+          <div class="editor-actions"><button class="btn-reset" onclick="resetEd('py8')">↺ Reset</button><button class="btn-run" onclick="runPy('py8')">▶ Run</button></div>
+        </div>
+        <textarea id="py8">
+# Writing to a file
+with open("students.txt", "w") as f:
+    f.write("Aanya\n")
+    f.write("Rohan\n")
+    f.write("Priya\n")
+print("File written.")
+
+# Reading entire file
+with open("students.txt", "r") as f:
+    content = f.read()
+print("Content:\n", content)
+
+# Reading line by line
+with open("students.txt", "r") as f:
+    for line in f:
+        print("Student:", line.strip())
+
+# Appending
+with open("students.txt", "a") as f:
+    f.write("Sam\n")
+print("Sam added.")
+
+# Read all lines into a list
+with open("students.txt", "r") as f:
+    names = f.readlines()
+print("Total:", len(names))</textarea>
+        <div class="out-label">▶ Output</div>
+        <div class="out-area idle" id="out-py8">Click ▶ Run to execute...</div>
+      </div>
+      <div class="exercise">
+        <div class="exercise-top"><span class="ex-badge">Exercise</span><h4>File Handling</h4></div>
+        <ol><li>Save 5 student names and marks to a file, then read and display them.</li><li>Count lines, words, and characters in a text file.</li><li>Copy contents of one file into another.</li></ol>
+      </div>
+    </div><div class="divider"></div>
+
+    <!-- CH9 -->
+    <div class="chapter reveal" id="py-ch9">
+      <div class="chapter-header"><span class="ch-num">Ch 09</span><h2>Error Handling — try / except</h2></div>
+      <div class="section">
+        <h3>Handling Exceptions Gracefully</h3>
+        <div class="concept-box">
+          Common exceptions: <code>ZeroDivisionError</code> <code>ValueError</code> <code>TypeError</code> <code>IndexError</code> <code>KeyError</code> <code>FileNotFoundError</code><br/>
+          Structure: <code>try → except → else → finally</code><br/>
+          <code>else</code> — runs if no error &nbsp;|&nbsp; <code>finally</code> — always runs
+        </div>
+      </div>
+      <div class="editor-block">
+        <div class="editor-topbar">
+          <div style="display:flex;align-items:center;"><div class="editor-dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><span class="editor-title">✏️ Try It — Error Handling</span></div>
+          <div class="editor-actions"><button class="btn-reset" onclick="resetEd('py9')">↺ Reset</button><button class="btn-run" onclick="runPy('py9')">▶ Run</button></div>
+        </div>
+        <textarea id="py9">
+# ZeroDivisionError
+try:
+    print(10 / 0)
+except ZeroDivisionError:
+    print("Cannot divide by zero!")
+
+# ValueError
+try:
+    n = int("hello")
+except ValueError as e:
+    print(f"ValueError: {e}")
+
+# IndexError
+try:
+    lst = [1, 2, 3]
+    print(lst[10])
+except IndexError:
+    print("Index out of range!")
+
+# KeyError
+try:
+    d = {"name": "Rohan"}
+    print(d["marks"])
+except KeyError as e:
+    print(f"Key not found: {e}")
+
+# Full structure: try / except / else / finally
+def safe_divide(a, b):
+    try:
+        result = a / b
+    except ZeroDivisionError:
+        print(f"  {a}/{b}: Cannot divide by zero!")
+        return None
+    except TypeError:
+        print("  Both values must be numbers!")
+        return None
+    else:
+        print(f"  {a} / {b} = {result:.2f}")
+        return result
+    finally:
+        print("  --- attempt done ---")
+
+safe_divide(10, 4)
+safe_divide(5, 0)</textarea>
+        <div class="out-label">▶ Output</div>
+        <div class="out-area idle" id="out-py9">Click ▶ Run to execute...</div>
+      </div>
+      <div class="exercise">
+        <div class="exercise-top"><span class="ex-badge">Exercise</span><h4>Error Handling</h4></div>
+        <ol><li>Ask for a number and handle <code>ValueError</code> if user types text.</li><li>Access a list element safely using <code>try/except IndexError</code>.</li><li>Build a calculator that handles division by zero and invalid types gracefully.</li></ol>
+      </div>
+    </div><div class="divider"></div>
+
+    <!-- CH10 -->
+    <div class="chapter reveal" id="py-ch10">
+      <div class="chapter-header"><span class="ch-num">Ch 10</span><h2>Object-Oriented Programming</h2></div>
+      <div class="section">
+        <h3>Classes &amp; Objects</h3>
+        <p>OOP organises code around objects that bundle data (attributes) and behaviour (methods). A class is the blueprint; an object is the real thing.</p>
+        <div class="concept-box">
+          <code>class Name:</code> — define a class<br/>
+          <code>__init__(self, ...)</code> — constructor, called on creation<br/>
+          <code>self</code> — refers to the current object<br/>
+          Inheritance: <code>class Child(Parent):</code> &nbsp;|&nbsp; <code>super().__init__()</code><br/>
+          <code>__str__</code> — defines string representation of the object
+        </div>
+      </div>
+      <div class="editor-block">
+        <div class="editor-topbar">
+          <div style="display:flex;align-items:center;"><div class="editor-dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><span class="editor-title">✏️ Try It — OOP</span></div>
+          <div class="editor-actions"><button class="btn-reset" onclick="resetEd('py10')">↺ Reset</button><button class="btn-run" onclick="runPy('py10')">▶ Run</button></div>
+        </div>
+        <textarea id="py10">
+class Student:
+    school = "Sunrise School"
+
+    def __init__(self, name, age, marks):
+        self.name  = name
+        self.age   = age
+        self.marks = marks
+
+    def grade(self):
+        if   self.marks >= 90: return "A+"
+        elif self.marks >= 80: return "A"
+        elif self.marks >= 70: return "B"
+        else:                  return "C"
+
+    def __str__(self):
+        return f"{self.name} | Marks: {self.marks} | Grade: {self.grade()}"
+
+s1 = Student("Aanya", 15, 95)
+s2 = Student("Rohan", 16, 80)
+s3 = Student("Priya", 15, 72)
+
+for s in [s1, s2, s3]:
+    print(s)
+
+print(f"\nSchool: {Student.school}")
+
+# Inheritance
+class Prefect(Student):
+    def __init__(self, name, age, marks, role):
+        super().__init__(name, age, marks)
+        self.role = role
+
+    def __str__(self):
+        return f"{self.name} [{self.role}] | Grade: {self.grade()}"
+
+p = Prefect("Aanya", 15, 95, "Head Girl")
+print(f"\nPrefect: {p}")</textarea>
+        <div class="out-label">▶ Output</div>
+        <div class="out-area idle" id="out-py10">Click ▶ Run to execute...</div>
+      </div>
+      <div class="exercise">
+        <div class="exercise-top"><span class="ex-badge">Exercise</span><h4>OOP</h4></div>
+        <ol><li>Create a <code>Rectangle</code> class with <code>area()</code> and <code>perimeter()</code> methods.</li><li>Create a <code>BankAccount</code> class with <code>deposit()</code>, <code>withdraw()</code>, and <code>balance()</code>.</li><li>Create a <code>Vehicle</code> class and a <code>Car</code> subclass that adds <code>brand</code>.</li></ol>
+      </div>
+    </div><div class="divider"></div>
+
+    <!-- CH11 -->
+    <div class="chapter reveal" id="py-ch11">
+      <div class="chapter-header"><span class="ch-num">Ch 11</span><h2>Modules &amp; Standard Library</h2></div>
+      <div class="section">
+        <h3>Built-in Modules</h3>
+        <div class="concept-box">
+          <code>import math</code> · <code>from math import sqrt</code> · <code>import random as rnd</code><br/>
+          Key modules: <code>math</code> <code>random</code> <code>datetime</code> <code>os</code> <code>string</code> <code>collections</code> <code>itertools</code>
+        </div>
+      </div>
+      <div class="editor-block">
+        <div class="editor-topbar">
+          <div style="display:flex;align-items:center;"><div class="editor-dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><span class="editor-title">✏️ Try It — Modules</span></div>
+          <div class="editor-actions"><button class="btn-reset" onclick="resetEd('py11')">↺ Reset</button><button class="btn-run" onclick="runPy('py11')">▶ Run</button></div>
+        </div>
+        <textarea id="py11">
+import math
+import random
+
+# math module
+print("=== math ===")
+print("sqrt(144)  =", math.sqrt(144))
+print("pi         =", round(math.pi, 5))
+print("ceil(4.2)  =", math.ceil(4.2))
+print("floor(4.9) =", math.floor(4.9))
+print("2^10       =", int(math.pow(2,10)))
+print("log(100)   =", round(math.log10(100), 2))
+
+# Hypotenuse
+a, b = 3, 4
+print(f"Hypotenuse of {a},{b} = {math.hypot(a,b)}")
+
+# random module
+print("\n=== random ===")
+print("randint(1,10):", random.randint(1, 10))
+print("random float:", round(random.random(), 4))
+fruits = ["apple","mango","banana","orange","grape"]
+print("Choice:", random.choice(fruits))
+random.shuffle(fruits)
+print("Shuffled:", fruits)
+print("Sample 3:", random.sample(fruits, 3))
+
+# string module
+import string
+print("\n=== string ===")
+print("Digits:", string.digits)
+print("Letters:", string.ascii_uppercase)</textarea>
+        <div class="out-label">▶ Output</div>
+        <div class="out-area idle" id="out-py11">Click ▶ Run to execute...</div>
+      </div>
+      <div class="exercise">
+        <div class="exercise-top"><span class="ex-badge">Exercise</span><h4>Modules</h4></div>
+        <ol><li>Use <code>math</code> to calculate the hypotenuse of any right triangle.</li><li>Build a number guessing game using <code>random.randint()</code>.</li><li>Use <code>collections.Counter</code> to count character frequency in a word.</li></ol>
+      </div>
+    </div><div class="divider"></div>
+
+    <!-- SUMMARY -->
+    <div class="chapter reveal" id="py-summary">
+      <div class="chapter-header"><span class="ch-num">Summary</span><h2>Quick Reference</h2></div>
+      <table class="summary-table">
+        <thead><tr><th>Concept</th><th>Syntax</th><th>Example</th></tr></thead>
+        <tbody>
+          <tr><td>Variable</td><td><code>=</code></td><td><code>age = 15</code></td></tr>
+          <tr><td>Print / Input</td><td><code>print() input()</code></td><td><code>print(f"Hi {name}")</code></td></tr>
+          <tr><td>Conditions</td><td><code>if elif else</code></td><td><code>if x > 0:</code></td></tr>
+          <tr><td>For loop</td><td><code>for i in range()</code></td><td><code>for i in range(1,6):</code></td></tr>
+          <tr><td>While loop</td><td><code>while cond:</code></td><td><code>while n > 0:</code></td></tr>
+          <tr><td>Function</td><td><code>def / return</code></td><td><code>def area(l,b): return l*b</code></td></tr>
+          <tr><td>Lambda</td><td><code>lambda x:</code></td><td><code>sq = lambda x: x**2</code></td></tr>
+          <tr><td>List</td><td><code>[ ]</code></td><td><code>marks = [78,90,85]</code></td></tr>
+          <tr><td>Dictionary</td><td><code>{k:v}</code></td><td><code>d = {"name":"Rohan"}</code></td></tr>
+          <tr><td>Tuple</td><td><code>( )</code></td><td><code>pt = (3,7)</code></td></tr>
+          <tr><td>Set</td><td><code>{ }</code></td><td><code>s = {1,2,3}</code></td></tr>
+          <tr><td>Error handling</td><td><code>try/except</code></td><td><code>except ValueError:</code></td></tr>
+          <tr><td>Class</td><td><code>class/self/__init__</code></td><td><code>class Student:</code></td></tr>
+          <tr><td>Import</td><td><code>import</code></td><td><code>import math, random</code></td></tr>
+        </tbody>
+      </table>
+      <div class="tips-grid">
+        <div class="tip-card"><div class="tip-num">01</div><p>Indentation is not optional in Python — use 4 spaces consistently.</p></div>
+        <div class="tip-card"><div class="tip-num">02</div><p>Read error messages carefully — they tell you exactly what went wrong.</p></div>
+        <div class="tip-card"><div class="tip-num">03</div><p>Practice daily. Even 20 minutes a day builds strong programming instincts.</p></div>
+        <div class="tip-card"><div class="tip-num">04</div><p>Experiment — change the example code and see what breaks. That's learning!</p></div>
+        <div class="tip-card"><div class="tip-num">05</div><p>Comment your code with <code>#</code>. Your future self will thank you.</p></div>
+        <div class="tip-card"><div class="tip-num">06</div><p>Think on paper first — understand the problem before typing a single line.</p></div>
+      </div>
+    </div>
+  </div><!-- /py-page -->
+</div><!-- /page-python -->
+
+<!-- ═══════════════════════════════════════════
+     C PAGE
+═══════════════════════════════════════════ -->
+<div class="page" id="page-c">
+  <div class="page-hero c">
+    <div class="page-hero-label">⚙️ C Language</div>
+    <h1>C Programming</h1>
+    <p>The foundation of modern computing. Learn systems programming, memory management, and how computers truly work.</p>
+    <div class="page-chips">
+      <span class="page-chip">Basics &amp; I/O</span><span class="page-chip">Data Types</span>
+      <span class="page-chip">Conditionals</span><span class="page-chip">Loops</span>
+      <span class="page-chip">Functions</span><span class="page-chip">Arrays &amp; Strings</span>
+      <span class="page-chip">Pointers</span><span class="page-chip">Structures</span>
+      <span class="page-chip">File I/O</span>
+    </div>
+  </div>
+  <nav class="sub-nav">
+    <button class="sub-nav-btn" onclick="scrollToId('c-ch1')">Basics</button>
+    <button class="sub-nav-btn" onclick="scrollToId('c-ch2')">Conditionals</button>
+    <button class="sub-nav-btn" onclick="scrollToId('c-ch3')">Loops</button>
+    <button class="sub-nav-btn" onclick="scrollToId('c-ch4')">Functions</button>
+    <button class="sub-nav-btn" onclick="scrollToId('c-ch5')">Arrays &amp; Strings</button>
+    <button class="sub-nav-btn" onclick="scrollToId('c-ch6')">Pointers</button>
+    <button class="sub-nav-btn" onclick="scrollToId('c-ch7')">Structures</button>
+    <button class="sub-nav-btn" onclick="scrollToId('c-ch8')">File I/O</button>
+    <button class="sub-nav-btn" onclick="scrollToId('c-summary')">Summary</button>
+  </nav>
+
+  <div class="lang-page c-page">
+    <div class="note" style="margin-top:24px;">⚙️ <strong>Note:</strong> C code requires a compiler (GCC/Clang). The editors below highlight syntax and let you study code. Run locally using GCC: <code>gcc program.c -o program && ./program</code></div>
+
+    <!-- C CH1 -->
+    <div class="chapter reveal" id="c-ch1">
+      <div class="chapter-header"><span class="ch-num">Ch 01</span><h2>Basics, Data Types &amp; I/O</h2></div>
+      <div class="section">
+        <h3>Structure of a C Program</h3>
+        <div class="concept-box">
+          Every C program starts with <code>#include &lt;stdio.h&gt;</code> and has a <code>main()</code> function.<br/>
+          Statements end with <code>;</code> — this is mandatory in C.<br/>
+          <code>printf()</code> for output &nbsp;|&nbsp; <code>scanf()</code> for input.<br/>
+          Format specifiers: <code>%d</code> int · <code>%f</code> float · <code>%c</code> char · <code>%s</code> string · <code>%lf</code> double
+        </div>
+        <div class="kw-grid">
+          <div class="kw-h">Type</div><div class="kw-h">Size</div><div class="kw-h">Example</div>
+          <div><code>int</code></div><div>4 bytes — whole numbers</div><div><code>int age = 15;</code></div>
+          <div><code>float</code></div><div>4 bytes — decimal</div><div><code>float pi = 3.14f;</code></div>
+          <div><code>double</code></div><div>8 bytes — high precision</div><div><code>double g = 9.81;</code></div>
+          <div><code>char</code></div><div>1 byte — single character</div><div><code>char ch = 'A';</code></div>
+          <div><code>long</code></div><div>8 bytes — large integers</div><div><code>long n = 1000000L;</code></div>
+        </div>
+      </div>
+      <div class="editor-block">
+        <div class="editor-topbar">
+          <div style="display:flex;align-items:center;"><div class="editor-dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><span class="editor-title">✏️ Study It — C Basics &amp; I/O</span></div>
+          <div class="editor-actions"><button class="btn-reset" onclick="resetEd('c1')">↺ Reset</button></div>
+        </div>
+        <textarea id="c1">
+#include <stdio.h>
+
+int main() {
+    // Variable declarations
+    int age = 15;
+    float marks = 92.5f;
+    double pi   = 3.14159265;
+    char grade  = 'A';
+    char name[] = "Rohan";
+
+    // Output
+    printf("Name   : %s\n", name);
+    printf("Age    : %d\n", age);
+    printf("Marks  : %.2f\n", marks);
+    printf("Pi     : %.5lf\n", pi);
+    printf("Grade  : %c\n", grade);
+
+    // Arithmetic
+    int a = 17, b = 5;
+    printf("\n%d + %d = %d\n", a, b, a+b);
+    printf("%d - %d = %d\n", a, b, a-b);
+    printf("%d * %d = %d\n", a, b, a*b);
+    printf("%d / %d = %d\n", a, b, a/b);  // integer division
+    printf("%d %% %d = %d\n", a, b, a%b); // modulo
+
+    // sizeof
+    printf("\nSize of int   : %lu bytes\n", sizeof(int));
+    printf("Size of float : %lu bytes\n", sizeof(float));
+    printf("Size of double: %lu bytes\n", sizeof(double));
+    printf("Size of char  : %lu bytes\n", sizeof(char));
+
+    return 0;
+}</textarea>
+        <div class="out-label">▶ Expected Output (run locally with GCC)</div>
+        <div class="out-area idle" id="out-c1">Name   : Rohan
+Age    : 15
+Marks  : 92.50
+Pi     : 3.14159
+Grade  : A
+
+17 + 5 = 22
+17 - 5 = 12
+17 * 5 = 85
+17 / 5 = 3
+17 % 5 = 2
+
+Size of int   : 4 bytes
+Size of float : 4 bytes
+Size of double: 8 bytes
+Size of char  : 1 bytes</div>
+      </div>
+      <div class="exercise">
+        <div class="exercise-top"><span class="ex-badge">Exercise</span><h4>C Basics</h4></div>
+        <ol><li>Declare variables of all basic types and print them using correct format specifiers.</li><li>Write a program to convert temperature from Celsius to Fahrenheit.</li><li>Print the sizes of all basic data types on your system.</li></ol>
+      </div>
+    </div><div class="divider"></div>
+
+    <!-- C CH2 -->
+    <div class="chapter reveal" id="c-ch2">
+      <div class="chapter-header"><span class="ch-num">Ch 02</span><h2>Conditionals</h2></div>
+      <div class="section">
+        <h3>if / else / switch</h3>
+        <div class="concept-box">
+          C has <code>if</code>, <code>else if</code>, <code>else</code>, and the powerful <code>switch</code> statement.<br/>
+          Ternary operator: <code>result = (x &gt; 0) ? "positive" : "non-positive";</code><br/>
+          Always use curly braces <code>{ }</code> — even for single-line blocks, for clarity.
+        </div>
+      </div>
+      <div class="editor-block">
+        <div class="editor-topbar">
+          <div style="display:flex;align-items:center;"><div class="editor-dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><span class="editor-title">✏️ Study It — Conditionals in C</span></div>
+          <div class="editor-actions"><button class="btn-reset" onclick="resetEd('c2')">↺ Reset</button></div>
+        </div>
+        <textarea id="c2">
+#include <stdio.h>
+
+int main() {
+    int marks = 78;
+
+    // if / else if / else
+    if (marks >= 90) {
+        printf("Grade: A+\n");
+    } else if (marks >= 80) {
+        printf("Grade: A\n");
+    } else if (marks >= 70) {
+        printf("Grade: B\n");
+    } else if (marks >= 60) {
+        printf("Grade: C\n");
+    } else if (marks >= 35) {
+        printf("Grade: D\n");
+    } else {
+        printf("Grade: F\n");
+    }
+
+    // Ternary operator
+    char *result = (marks >= 35) ? "PASS" : "FAIL";
+    printf("Result: %s\n", result);
+
+    // switch statement
+    int day = 3;
+    switch (day) {
+        case 1: printf("Monday\n");    break;
+        case 2: printf("Tuesday\n");   break;
+        case 3: printf("Wednesday\n"); break;
+        case 4: printf("Thursday\n");  break;
+        case 5: printf("Friday\n");    break;
+        default: printf("Weekend\n");
+    }
+
+    // Even or Odd
+    int n = 42;
+    if (n % 2 == 0) {
+        printf("%d is Even\n", n);
+    } else {
+        printf("%d is Odd\n", n);
+    }
+
+    return 0;
+}</textarea>
+        <div class="out-label">▶ Expected Output</div>
+        <div class="out-area idle" id="out-c2">Grade: B
+Result: PASS
+Wednesday
+42 is Even</div>
+      </div>
+      <div class="exercise">
+        <div class="exercise-top"><span class="ex-badge">Exercise</span><h4>Conditionals</h4></div>
+        <ol><li>Write a program to find the largest of three numbers.</li><li>Use <code>switch</code> to print the name of a month given its number (1–12).</li><li>Check if a year is a leap year using nested <code>if</code>.</li></ol>
+      </div>
+    </div><div class="divider"></div>
+
+    <!-- C CH3 -->
+    <div class="chapter reveal" id="c-ch3">
+      <div class="chapter-header"><span class="ch-num">Ch 03</span><h2>Loops</h2></div>
+      <div class="section">
+        <h3>for / while / do-while</h3>
+        <div class="concept-box">
+          C has three loop types:<br/>
+          <code>for (init; condition; update)</code> — known iterations<br/>
+          <code>while (condition)</code> — condition-based<br/>
+          <code>do { } while (condition);</code> — runs at least once<br/>
+          Use <code>break</code> to exit · <code>continue</code> to skip an iteration
+        </div>
+      </div>
+      <div class="editor-block">
+        <div class="editor-topbar">
+          <div style="display:flex;align-items:center;"><div class="editor-dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><span class="editor-title">✏️ Study It — Loops in C</span></div>
+          <div class="editor-actions"><button class="btn-reset" onclick="resetEd('c3')">↺ Reset</button></div>
+        </div>
+        <textarea id="c3">
+#include <stdio.h>
+
+int main() {
+    // for loop — 1 to 5
+    printf("1 to 5: ");
+    for (int i = 1; i <= 5; i++) {
+        printf("%d ", i);
+    }
+    printf("\n");
+
+    // Sum of 1 to 10
+    int sum = 0;
+    for (int i = 1; i <= 10; i++) {
+        sum += i;
+    }
+    printf("Sum 1-10 = %d\n", sum);
+
+    // Multiplication table
+    int n = 7;
+    printf("\nTable of %d:\n", n);
+    for (int i = 1; i <= 10; i++) {
+        printf("  %d x %2d = %d\n", n, i, n*i);
+    }
+
+    // while loop — countdown
+    printf("\nCountdown: ");
+    int count = 5;
+    while (count > 0) {
+        printf("%d ", count--);
+    }
+    printf("Go!\n");
+
+    // do-while — runs at least once
+    int x = 0;
+    do {
+        printf("do-while ran! x = %d\n", x);
+        x++;
+    } while (x < 1);
+
+    // Nested loop — star pattern
+    printf("\nPattern:\n");
+    for (int r = 1; r <= 4; r++) {
+        for (int c = 1; c <= r; c++) {
+            printf("* ");
+        }
+        printf("\n");
+    }
+
+    return 0;
+}</textarea>
+        <div class="out-label">▶ Expected Output</div>
+        <div class="out-area idle" id="out-c3">1 to 5: 1 2 3 4 5
+Sum 1-10 = 55
+
+Table of 7:
+  7 x  1 = 7  ...  7 x 10 = 70
+
+Countdown: 5 4 3 2 1 Go!
+do-while ran! x = 0
+
+Pattern:
+*
+* *
+* * *
+* * * *</div>
+      </div>
+      <div class="exercise">
+        <div class="exercise-top"><span class="ex-badge">Exercise</span><h4>Loops</h4></div>
+        <ol><li>Print a multiplication table for any number using a <code>for</code> loop.</li><li>Find the factorial of a number using a <code>while</code> loop.</li><li>Use nested loops to print a number pyramid.</li></ol>
+      </div>
+    </div><div class="divider"></div>
+
+    <!-- C CH4 -->
+    <div class="chapter reveal" id="c-ch4">
+      <div class="chapter-header"><span class="ch-num">Ch 04</span><h2>Functions</h2></div>
+      <div class="section">
+        <h3>Modular Code with Functions</h3>
+        <div class="concept-box">
+          Declare (prototype) before use: <code>int add(int a, int b);</code><br/>
+          Define: <code>int add(int a, int b) { return a + b; }</code><br/>
+          C is <strong>pass-by-value</strong> — the function gets a copy of arguments.<br/>
+          Use pointers to pass by reference and allow functions to modify variables.
+        </div>
+      </div>
+      <div class="editor-block">
+        <div class="editor-topbar">
+          <div style="display:flex;align-items:center;"><div class="editor-dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><span class="editor-title">✏️ Study It — Functions in C</span></div>
+          <div class="editor-actions"><button class="btn-reset" onclick="resetEd('c4')">↺ Reset</button></div>
+        </div>
+        <textarea id="c4">
+#include <stdio.h>
+
+// Function prototypes
+int add(int a, int b);
+float average(int nums[], int size);
+int factorial(int n);
+void swap(int *a, int *b);  // pass by pointer
+
+int main() {
+    printf("5 + 3 = %d\n", add(5, 3));
+
+    int marks[] = {78, 85, 90, 62, 88};
+    printf("Average: %.2f\n", average(marks, 5));
+
+    printf("5! = %d\n", factorial(5));
+    printf("7! = %d\n", factorial(7));
+
+    int x = 10, y = 20;
+    printf("\nBefore swap: x=%d, y=%d\n", x, y);
+    swap(&x, &y);
+    printf("After swap : x=%d, y=%d\n", x, y);
+
+    return 0;
+}
+
+int add(int a, int b) {
+    return a + b;
+}
+
+float average(int nums[], int size) {
+    int total = 0;
+    for (int i = 0; i < size; i++) {
+        total += nums[i];
+    }
+    return (float)total / size;
+}
+
+int factorial(int n) {
+    if (n <= 1) return 1;
+    return n * factorial(n - 1);  // recursion
+}
+
+void swap(int *a, int *b) {
+    int temp = *a;
+    *a = *b;
+    *b = temp;
+}</textarea>
+        <div class="out-label">▶ Expected Output</div>
+        <div class="out-area idle" id="out-c4">5 + 3 = 8
+Average: 80.60
+5! = 120
+7! = 5040
+
+Before swap: x=10, y=20
+After swap : x=20, y=10</div>
+      </div>
+      <div class="exercise">
+        <div class="exercise-top"><span class="ex-badge">Exercise</span><h4>Functions</h4></div>
+        <ol><li>Write a function <code>isPrime(int n)</code> that returns 1 if n is prime.</li><li>Write a recursive function to compute the nth Fibonacci number.</li><li>Write a function that takes an array and its size, and returns max and min values.</li></ol>
+      </div>
+    </div><div class="divider"></div>
+
+    <!-- C CH5 -->
+    <div class="chapter reveal" id="c-ch5">
+      <div class="chapter-header"><span class="ch-num">Ch 05</span><h2>Arrays &amp; Strings</h2></div>
+      <div class="section">
+        <h3>Arrays</h3>
+        <div class="concept-box">
+          <code>int arr[5] = {10, 20, 30, 40, 50};</code><br/>
+          Indexing from 0. Fixed size — must be declared at compile time (in standard C).<br/>
+          2D array: <code>int matrix[3][3];</code>
+        </div>
+        <h3>Strings (char arrays)</h3>
+        <div class="concept-box">
+          Strings in C are arrays of <code>char</code> ending with null terminator <code>'\0'</code><br/>
+          <code>#include &lt;string.h&gt;</code> for: <code>strlen()</code> <code>strcpy()</code> <code>strcat()</code> <code>strcmp()</code> <code>strchr()</code>
+        </div>
+      </div>
+      <div class="editor-block">
+        <div class="editor-topbar">
+          <div style="display:flex;align-items:center;"><div class="editor-dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><span class="editor-title">✏️ Study It — Arrays &amp; Strings in C</span></div>
+          <div class="editor-actions"><button class="btn-reset" onclick="resetEd('c5')">↺ Reset</button></div>
+        </div>
+        <textarea id="c5">
+#include <stdio.h>
+#include <string.h>
+
+int main() {
+    // 1D Array
+    int marks[5] = {78, 85, 90, 62, 88};
+    int sum = 0;
+    printf("Marks: ");
+    for (int i = 0; i < 5; i++) {
+        printf("%d ", marks[i]);
+        sum += marks[i];
+    }
+    printf("\nTotal: %d, Average: %.1f\n", sum, (float)sum/5);
+
+    // 2D Array — 3x3 matrix
+    int mat[3][3] = {{1,2,3},{4,5,6},{7,8,9}};
+    printf("\n3x3 Matrix:\n");
+    for (int r = 0; r < 3; r++) {
+        for (int c = 0; c < 3; c++) {
+            printf("%3d", mat[r][c]);
+        }
+        printf("\n");
+    }
+
+    // STRINGS
+    char name[50] = "Python";
+    char greeting[100];
+
+    printf("\nString: %s\n", name);
+    printf("Length: %lu\n", strlen(name));
+
+    strcpy(greeting, "Hello, ");
+    strcat(greeting, name);
+    printf("Greeting: %s\n", greeting);
+
+    // Compare
+    char a[] = "apple", b[] = "mango";
+    if (strcmp(a, b) < 0) {
+        printf("%s comes before %s\n", a, b);
+    }
+
+    // Char array as string
+    char word[] = "CodeLearn";
+    printf("\nCharacter by character:\n");
+    for (int i = 0; word[i] != '\0'; i++) {
+        printf("%c ", word[i]);
+    }
+    printf("\n");
+
+    return 0;
+}</textarea>
+        <div class="out-label">▶ Expected Output</div>
+        <div class="out-area idle" id="out-c5">Marks: 78 85 90 62 88
+Total: 403, Average: 80.6
+
+3x3 Matrix:
+  1  2  3
+  4  5  6
+  7  8  9
+
+String: Python
+Length: 6
+Greeting: Hello, Python
+apple comes before mango
+
+Character by character:
+C o d e L e a r n</div>
+      </div>
+      <div class="exercise">
+        <div class="exercise-top"><span class="ex-badge">Exercise</span><h4>Arrays &amp; Strings</h4></div>
+        <ol><li>Sort an array of integers using bubble sort.</li><li>Write a function to reverse a string without using library functions.</li><li>Count vowels and consonants in a string.</li></ol>
+      </div>
+    </div><div class="divider"></div>
+
+    <!-- C CH6 -->
+    <div class="chapter reveal" id="c-ch6">
+      <div class="chapter-header"><span class="ch-num">Ch 06</span><h2>Pointers</h2></div>
+      <div class="section">
+        <h3>The Power of Pointers</h3>
+        <p>A pointer is a variable that stores the <strong>memory address</strong> of another variable. Pointers are one of C's most powerful — and most important — features.</p>
+        <div class="concept-box">
+          <code>int x = 10;</code><br/>
+          <code>int *ptr = &amp;x;</code> &nbsp; — ptr holds the address of x<br/>
+          <code>*ptr</code> &nbsp; — dereference: access the value at that address<br/>
+          <code>&amp;x</code> &nbsp; — address-of operator<br/>
+          Arrays and pointers are closely related: <code>arr[i]</code> is equivalent to <code>*(arr + i)</code>
+        </div>
+        <div class="warning">⚠️ Always initialise pointers before use. An uninitialised pointer (dangling/wild pointer) causes undefined behaviour and crashes.</div>
+      </div>
+      <div class="editor-block">
+        <div class="editor-topbar">
+          <div style="display:flex;align-items:center;"><div class="editor-dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><span class="editor-title">✏️ Study It — Pointers in C</span></div>
+          <div class="editor-actions"><button class="btn-reset" onclick="resetEd('c6')">↺ Reset</button></div>
+        </div>
+        <textarea id="c6">
+#include <stdio.h>
+
+void doubleValue(int *n) {
+    *n = *n * 2;
+}
+
+int main() {
+    // Basic pointer
+    int x = 42;
+    int *ptr = &x;
+
+    printf("Value of x   : %d\n", x);
+    printf("Address of x : %p\n", (void*)&x);
+    printf("ptr holds    : %p\n", (void*)ptr);
+    printf("*ptr (deref) : %d\n", *ptr);
+
+    // Modify via pointer
+    *ptr = 100;
+    printf("x after *ptr=100: %d\n", x);
+
+    // Pass by pointer
+    int val = 15;
+    printf("\nBefore: val = %d\n", val);
+    doubleValue(&val);
+    printf("After doubleValue: val = %d\n", val);
+
+    // Pointer and arrays
+    int arr[5] = {10, 20, 30, 40, 50};
+    int *ap = arr;  // points to first element
+    printf("\nArray via pointer:\n");
+    for (int i = 0; i < 5; i++) {
+        printf("  arr[%d] = %d\n", i, *(ap + i));
+    }
+
+    // Pointer to pointer
+    int y = 7;
+    int *p1 = &y;
+    int **p2 = &p1;
+    printf("\ny = %d, *p1 = %d, **p2 = %d\n", y, *p1, **p2);
+
+    return 0;
+}</textarea>
+        <div class="out-label">▶ Expected Output</div>
+        <div class="out-area idle" id="out-c6">Value of x   : 42
+Address of x : (memory address)
+ptr holds    : (same address)
+*ptr (deref) : 42
+x after *ptr=100: 100
+
+Before: val = 15
+After doubleValue: val = 30
+
+Array via pointer:
+  arr[0] = 10 ... arr[4] = 50
+
+y = 7, *p1 = 7, **p2 = 7</div>
+      </div>
+      <div class="exercise">
+        <div class="exercise-top"><span class="ex-badge">Exercise</span><h4>Pointers</h4></div>
+        <ol><li>Write a function using pointers to swap two integers.</li><li>Use pointer arithmetic to traverse an array and find its sum.</li><li>Write a function that takes a string pointer and counts its length without <code>strlen()</code>.</li></ol>
+      </div>
+    </div><div class="divider"></div>
+
+    <!-- C CH7 -->
+    <div class="chapter reveal" id="c-ch7">
+      <div class="chapter-header"><span class="ch-num">Ch 07</span><h2>Structures</h2></div>
+      <div class="section">
+        <h3>Grouping Related Data</h3>
+        <div class="concept-box">
+          <code>struct</code> groups different data types under one name — like a custom data type for real-world entities.<br/>
+          <code>typedef struct { ... } TypeName;</code> — cleaner usage<br/>
+          Access members: <code>s.name</code> or via pointer: <code>ptr-&gt;name</code>
+        </div>
+      </div>
+      <div class="editor-block">
+        <div class="editor-topbar">
+          <div style="display:flex;align-items:center;"><div class="editor-dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><span class="editor-title">✏️ Study It — Structures in C</span></div>
+          <div class="editor-actions"><button class="btn-reset" onclick="resetEd('c7')">↺ Reset</button></div>
+        </div>
+        <textarea id="c7">
+#include <stdio.h>
+#include <string.h>
+
+// Define a struct
+typedef struct {
+    char name[50];
+    int  age;
+    float marks;
+    char grade;
+} Student;
+
+void printStudent(Student s) {
+    printf("Name: %-12s Age: %d  Marks: %.1f  Grade: %c\n",
+           s.name, s.age, s.marks, s.grade);
+}
+
+char calcGrade(float marks) {
+    if (marks >= 90) return 'A';
+    if (marks >= 75) return 'B';
+    if (marks >= 60) return 'C';
+    return 'D';
+}
+
+int main() {
+    // Create and initialise
+    Student s1;
+    strcpy(s1.name, "Aanya");
+    s1.age   = 15;
+    s1.marks = 95.0f;
+    s1.grade = calcGrade(s1.marks);
+
+    Student s2 = {"Rohan", 16, 80.5f, 'B'};
+    Student s3 = {"Priya", 15, 72.0f, 'C'};
+
+    printStudent(s1);
+    printStudent(s2);
+    printStudent(s3);
+
+    // Array of structs
+    Student batch[3] = {s1, s2, s3};
+    float best = 0;
+    char topper[50];
+    for (int i = 0; i < 3; i++) {
+        if (batch[i].marks > best) {
+            best = batch[i].marks;
+            strcpy(topper, batch[i].name);
+        }
+    }
+    printf("\nTopper: %s with %.1f\n", topper, best);
+
+    // Pointer to struct
+    Student *ptr = &s2;
+    printf("\nVia pointer: %s -> %.1f\n", ptr->name, ptr->marks);
+
+    return 0;
+}</textarea>
+        <div class="out-label">▶ Expected Output</div>
+        <div class="out-area idle" id="out-c7">Name: Aanya        Age: 15  Marks: 95.0  Grade: A
+Name: Rohan        Age: 16  Marks: 80.5  Grade: B
+Name: Priya        Age: 15  Marks: 72.0  Grade: C
+
+Topper: Aanya with 95.0
+
+Via pointer: Rohan -> 80.5</div>
+      </div>
+      <div class="exercise">
+        <div class="exercise-top"><span class="ex-badge">Exercise</span><h4>Structures</h4></div>
+        <ol><li>Create a <code>struct Book</code> with title, author, and price. Store and print 3 books.</li><li>Write a function that takes a <code>Student</code> pointer and updates their grade.</li><li>Sort an array of structures by marks in descending order.</li></ol>
+      </div>
+    </div><div class="divider"></div>
+
+    <!-- C CH8 -->
+    <div class="chapter reveal" id="c-ch8">
+      <div class="chapter-header"><span class="ch-num">Ch 08</span><h2>File I/O</h2></div>
+      <div class="section">
+        <h3>Reading &amp; Writing Files</h3>
+        <div class="concept-box">
+          <code>FILE *fp = fopen("file.txt", "w");</code> — open a file<br/>
+          Modes: <code>"r"</code> read · <code>"w"</code> write · <code>"a"</code> append · <code>"rb"</code>/<code>"wb"</code> binary<br/>
+          <code>fprintf(fp, ...)</code> write · <code>fscanf(fp, ...)</code> read · <code>fgets()</code> read line · <code>fclose(fp)</code> close<br/>
+          Always check: <code>if (fp == NULL)</code> before using the file.
+        </div>
+      </div>
+      <div class="editor-block">
+        <div class="editor-topbar">
+          <div style="display:flex;align-items:center;"><div class="editor-dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><span class="editor-title">✏️ Study It — File I/O in C</span></div>
+          <div class="editor-actions"><button class="btn-reset" onclick="resetEd('c8')">↺ Reset</button></div>
+        </div>
+        <textarea id="c8">
+#include <stdio.h>
+#include <stdlib.h>
+
+int main() {
+    // Write to file
+    FILE *fp = fopen("students.txt", "w");
+    if (fp == NULL) {
+        printf("Error: Cannot open file!\n");
+        return 1;
+    }
+    fprintf(fp, "Aanya   95\n");
+    fprintf(fp, "Rohan   80\n");
+    fprintf(fp, "Priya   72\n");
+    fclose(fp);
+    printf("File written successfully.\n");
+
+    // Read from file
+    char name[50];
+    int  marks;
+    fp = fopen("students.txt", "r");
+    if (fp == NULL) {
+        printf("Error opening for read!\n");
+        return 1;
+    }
+    printf("\nReading file:\n");
+    while (fscanf(fp, "%s %d", name, &marks) != EOF) {
+        printf("  %-10s : %d\n", name, marks);
+    }
+    fclose(fp);
+
+    // Append
+    fp = fopen("students.txt", "a");
+    fprintf(fp, "Sam     88\n");
+    fclose(fp);
+    printf("\nSam appended.\n");
+
+    return 0;
+}</textarea>
+        <div class="out-label">▶ Expected Output</div>
+        <div class="out-area idle" id="out-c8">File written successfully.
+
+Reading file:
+  Aanya      : 95
+  Rohan      : 80
+  Priya      : 72
+
+Sam appended.</div>
+      </div>
+      <div class="exercise">
+        <div class="exercise-top"><span class="ex-badge">Exercise</span><h4>File I/O</h4></div>
+        <ol><li>Write a program to store student records (name, age, marks) in a file and read them back.</li><li>Count the number of words and lines in a text file.</li><li>Copy the contents of one file to another character by character.</li></ol>
+      </div>
+    </div><div class="divider"></div>
+
+    <!-- C SUMMARY -->
+    <div class="chapter reveal" id="c-summary">
+      <div class="chapter-header"><span class="ch-num">Summary</span><h2>C Quick Reference</h2></div>
+      <table class="summary-table">
+        <thead><tr><th>Concept</th><th>Syntax / Keyword</th><th>Example</th></tr></thead>
+        <tbody>
+          <tr><td>Include</td><td><code>#include</code></td><td><code>#include &lt;stdio.h&gt;</code></td></tr>
+          <tr><td>Output</td><td><code>printf()</code></td><td><code>printf("Hi %s\n", name);</code></td></tr>
+          <tr><td>Input</td><td><code>scanf()</code></td><td><code>scanf("%d", &age);</code></td></tr>
+          <tr><td>Conditions</td><td><code>if/else if/else/switch</code></td><td><code>if (x > 0) { ... }</code></td></tr>
+          <tr><td>For loop</td><td><code>for(init;cond;update)</code></td><td><code>for(i=0;i&lt;n;i++)</code></td></tr>
+          <tr><td>While loop</td><td><code>while(cond)</code></td><td><code>while(n > 0)</code></td></tr>
+          <tr><td>Do-while</td><td><code>do{ }while(cond);</code></td><td><code>do { ... } while(x&lt;5);</code></td></tr>
+          <tr><td>Function</td><td><code>type name(params)</code></td><td><code>int add(int a, int b)</code></td></tr>
+          <tr><td>Array</td><td><code>type arr[n]</code></td><td><code>int marks[5] = {78,85};</code></td></tr>
+          <tr><td>String</td><td><code>char str[n]</code></td><td><code>char name[50] = "Rohan";</code></td></tr>
+          <tr><td>Pointer</td><td><code>type *ptr = &amp;var</code></td><td><code>int *p = &amp;x;</code></td></tr>
+          <tr><td>Struct</td><td><code>struct / typedef</code></td><td><code>typedef struct { } Student;</code></td></tr>
+          <tr><td>File</td><td><code>fopen/fprintf/fclose</code></td><td><code>FILE *fp = fopen("f","w");</code></td></tr>
+        </tbody>
+      </table>
+      <div class="tips-grid">
+        <div class="tip-card"><div class="tip-num">01</div><p>Every statement in C ends with a semicolon <code>;</code> — never forget it.</p></div>
+        <div class="tip-card"><div class="tip-num">02</div><p>Always declare variables at the top of a function in C89/C90 style.</p></div>
+        <div class="tip-card"><div class="tip-num">03</div><p>Check pointer validity before dereferencing — null/wild pointers crash programs.</p></div>
+        <div class="tip-card"><div class="tip-num">04</div><p>Use <code>sizeof()</code> to write portable, machine-independent code.</p></div>
+        <div class="tip-card"><div class="tip-num">05</div><p>Always close files with <code>fclose()</code> after you're done with them.</p></div>
+        <div class="tip-card"><div class="tip-num">06</div><p>Compile with warnings enabled: <code>gcc -Wall program.c</code></p></div>
+      </div>
+    </div>
+  </div>
+</div><!-- /page-c -->
+
+<!-- ═══════════════════════════════════════════
+     C++ PAGE
+═══════════════════════════════════════════ -->
+<div class="page" id="page-cpp">
+  <div class="page-hero cpp">
+    <div class="page-hero-label">🔷 C++</div>
+    <h1>C++ Programming</h1>
+    <p>Superset of C with object-oriented programming. Used in game engines, operating systems, browsers, and high-performance applications.</p>
+    <div class="page-chips">
+      <span class="page-chip">Basics &amp; I/O</span><span class="page-chip">Conditionals</span>
+      <span class="page-chip">Loops</span><span class="page-chip">Functions</span>
+      <span class="page-chip">Arrays &amp; STL</span><span class="page-chip">OOP — Classes</span>
+      <span class="page-chip">Inheritance</span><span class="page-chip">Polymorphism</span>
+      <span class="page-chip">Templates</span><span class="page-chip">File I/O</span>
+    </div>
+  </div>
+  <nav class="sub-nav">
+    <button class="sub-nav-btn" onclick="scrollToId('cpp-ch1')">Basics</button>
+    <button class="sub-nav-btn" onclick="scrollToId('cpp-ch2')">Conditionals</button>
+    <button class="sub-nav-btn" onclick="scrollToId('cpp-ch3')">Loops</button>
+    <button class="sub-nav-btn" onclick="scrollToId('cpp-ch4')">Functions</button>
+    <button class="sub-nav-btn" onclick="scrollToId('cpp-ch5')">STL &amp; Vectors</button>
+    <button class="sub-nav-btn" onclick="scrollToId('cpp-ch6')">OOP — Classes</button>
+    <button class="sub-nav-btn" onclick="scrollToId('cpp-ch7')">Inheritance</button>
+    <button class="sub-nav-btn" onclick="scrollToId('cpp-ch8')">Polymorphism</button>
+    <button class="sub-nav-btn" onclick="scrollToId('cpp-ch9')">Templates</button>
+    <button class="sub-nav-btn" onclick="scrollToId('cpp-ch10')">File I/O</button>
+    <button class="sub-nav-btn" onclick="scrollToId('cpp-summary')">Summary</button>
+  </nav>
+
+  <div class="lang-page cpp-page">
+    <div class="note" style="margin-top:24px;">🔷 <strong>Note:</strong> C++ requires a compiler. Run locally using: <code>g++ -std=c++17 program.cpp -o program && ./program</code></div>
+
+    <!-- CPP CH1 -->
+    <div class="chapter reveal" id="cpp-ch1">
+      <div class="chapter-header"><span class="ch-num">Ch 01</span><h2>Basics, Data Types &amp; I/O</h2></div>
+      <div class="section">
+        <h3>C++ vs C Basics</h3>
+        <div class="concept-box">
+          C++ uses <code>#include &lt;iostream&gt;</code> and <code>std::cout</code> / <code>std::cin</code> instead of <code>printf</code>/<code>scanf</code>.<br/>
+          <code>using namespace std;</code> saves typing <code>std::</code> each time.<br/>
+          <code>cout &lt;&lt; "Hello";</code> — stream output<br/>
+          <code>cin &gt;&gt; variable;</code> — stream input<br/>
+          <code>endl</code> or <code>"\n"</code> for new line. Use <code>"\n"</code> — it's faster.<br/>
+          C++ adds: <code>bool</code>, <code>string</code> (class), references <code>&amp;</code>, and more.
+        </div>
+      </div>
+      <div class="editor-block">
+        <div class="editor-topbar">
+          <div style="display:flex;align-items:center;"><div class="editor-dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><span class="editor-title">✏️ Study It — C++ Basics</span></div>
+          <div class="editor-actions"><button class="btn-reset" onclick="resetEd('cpp1')">↺ Reset</button></div>
+        </div>
+        <textarea id="cpp1">
+#include <iostream>
+#include <string>
+#include <iomanip>
+using namespace std;
+
+int main() {
+    // Variables
+    int    age    = 16;
+    double marks  = 94.5;
+    bool   passed = true;
+    string name   = "Aanya";  // C++ string class
+
+    cout << "Name  : " << name   << "\n";
+    cout << "Age   : " << age    << "\n";
+    cout << "Marks : " << fixed << setprecision(2) << marks << "\n";
+    cout << "Passed: " << boolalpha << passed << "\n";
+
+    // Arithmetic
+    int a = 17, b = 5;
+    cout << "\n" << a << " + " << b << " = " << a+b << "\n";
+    cout << a << " / " << b << " = " << a/b << " (int division)\n";
+    cout << a << " % " << b << " = " << a%b << "\n";
+    cout << (double)a/b << " (float division)\n";
+
+    // Auto keyword (C++11)
+    auto x    = 3.14;
+    auto word = string("hello");
+    cout << "\nauto x = " << x << ", word = " << word << "\n";
+
+    // sizeof
+    cout << "\nsizeof int    : " << sizeof(int)    << " bytes\n";
+    cout << "sizeof double : " << sizeof(double) << " bytes\n";
+    cout << "sizeof string : " << sizeof(string) << " bytes\n";
+
+    return 0;
+}</textarea>
+        <div class="out-label">▶ Expected Output</div>
+        <div class="out-area idle" id="out-cpp1">Name  : Aanya
+Age   : 16
+Marks : 94.50
+Passed: true
+
+17 + 5 = 22
+17 / 5 = 3 (int division)
+17 % 5 = 2
+3.4 (float division)
+
+auto x = 3.14, word = hello
+
+sizeof int    : 4 bytes
+sizeof double : 8 bytes</div>
+      </div>
+      <div class="exercise">
+        <div class="exercise-top"><span class="ex-badge">Exercise</span><h4>C++ Basics</h4></div>
+        <ol><li>Declare all basic types and print them using <code>cout</code>.</li><li>Write a program to convert Celsius to Fahrenheit and Kelvin.</li><li>Use <code>auto</code> for 3 variables of different types.</li></ol>
+      </div>
+    </div><div class="divider"></div>
+
+    <!-- CPP CH2 -->
+    <div class="chapter reveal" id="cpp-ch2">
+      <div class="chapter-header"><span class="ch-num">Ch 02</span><h2>Conditionals</h2></div>
+      <div class="section">
+        <div class="concept-box">
+          Same as C: <code>if / else if / else</code> and <code>switch</code>.<br/>
+          C++17 adds <code>if constexpr</code> for compile-time decisions.<br/>
+          Ternary: <code>condition ? valueIfTrue : valueIfFalse</code><br/>
+          C++ strings can be compared directly with <code>==</code> (unlike C char arrays).
+        </div>
+      </div>
+      <div class="editor-block">
+        <div class="editor-topbar">
+          <div style="display:flex;align-items:center;"><div class="editor-dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><span class="editor-title">✏️ Study It — Conditionals in C++</span></div>
+          <div class="editor-actions"><button class="btn-reset" onclick="resetEd('cpp2')">↺ Reset</button></div>
+        </div>
+        <textarea id="cpp2">
+#include <iostream>
+#include <string>
+using namespace std;
+
+string getGrade(int marks) {
+    if      (marks >= 90) return "A+";
+    else if (marks >= 80) return "A";
+    else if (marks >= 70) return "B";
+    else if (marks >= 60) return "C";
+    else if (marks >= 35) return "D";
+    else                  return "F";
+}
+
+int main() {
+    int marks = 84;
+    cout << "Marks: " << marks << "\n";
+    cout << "Grade: " << getGrade(marks) << "\n";
+
+    // Ternary
+    string result = (marks >= 35) ? "PASS" : "FAIL";
+    cout << "Result: " << result << "\n";
+
+    // switch
+    int day = 4;
+    switch (day) {
+        case 1: cout << "Monday\n";    break;
+        case 2: cout << "Tuesday\n";   break;
+        case 3: cout << "Wednesday\n"; break;
+        case 4: cout << "Thursday\n";  break;
+        case 5: cout << "Friday\n";    break;
+        default: cout << "Weekend\n";
+    }
+
+    // String comparison (C++ can use ==)
+    string password = "secure123";
+    string guess    = "secure123";
+    if (password == guess) {
+        cout << "Access granted!\n";
+    } else {
+        cout << "Wrong password.\n";
+    }
+
+    return 0;
+}</textarea>
+        <div class="out-label">▶ Expected Output</div>
+        <div class="out-area idle" id="out-cpp2">Marks: 84
+Grade: A
+Result: PASS
+Thursday
+Access granted!</div>
+      </div>
+      <div class="exercise">
+        <div class="exercise-top"><span class="ex-badge">Exercise</span><h4>Conditionals</h4></div>
+        <ol><li>Find the largest of three numbers using <code>if/else</code>.</li><li>Use <code>switch</code> to print season names given a month number.</li><li>Classify a triangle (equilateral / isosceles / scalene) given three sides.</li></ol>
+      </div>
+    </div><div class="divider"></div>
+
+    <!-- CPP CH3 -->
+    <div class="chapter reveal" id="cpp-ch3">
+      <div class="chapter-header"><span class="ch-num">Ch 03</span><h2>Loops</h2></div>
+      <div class="section">
+        <div class="concept-box">
+          C++ has all three loop types from C, plus the modern <strong>range-based for loop</strong>:<br/>
+          <code>for (auto item : collection) { ... }</code><br/>
+          Works with arrays, vectors, strings, and any iterable.
+        </div>
+      </div>
+      <div class="editor-block">
+        <div class="editor-topbar">
+          <div style="display:flex;align-items:center;"><div class="editor-dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><span class="editor-title">✏️ Study It — Loops in C++</span></div>
+          <div class="editor-actions"><button class="btn-reset" onclick="resetEd('cpp3')">↺ Reset</button></div>
+        </div>
+        <textarea id="cpp3">
+#include <iostream>
+#include <vector>
+#include <string>
+using namespace std;
+
+int main() {
+    // Classic for loop
+    cout << "1 to 5: ";
+    for (int i = 1; i <= 5; i++) {
+        cout << i << " ";
+    }
+    cout << "\n";
+
+    // Sum
+    int sum = 0;
+    for (int i = 1; i <= 100; i++) sum += i;
+    cout << "Sum 1-100 = " << sum << "\n";
+
+    // while loop
+    cout << "\nPowers of 2: ";
+    int n = 1;
+    while (n <= 128) {
+        cout << n << " ";
+        n *= 2;
+    }
+    cout << "\n";
+
+    // do-while
+    int x = 1;
+    cout << "do-while: ";
+    do {
+        cout << x << " ";
+        x++;
+    } while (x <= 5);
+    cout << "\n";
+
+    // Range-based for (C++11)
+    vector<string> names = {"Aanya","Rohan","Priya","Sam"};
+    cout << "\nStudents:\n";
+    for (const auto& name : names) {
+        cout << "  Hello, " << name << "!\n";
+    }
+
+    // Nested loop — pattern
+    cout << "\nTriangle:\n";
+    for (int r = 1; r <= 5; r++) {
+        for (int c = 1; c <= r; c++) cout << "* ";
+        cout << "\n";
+    }
+
+    return 0;
+}</textarea>
+        <div class="out-label">▶ Expected Output</div>
+        <div class="out-area idle" id="out-cpp3">1 to 5: 1 2 3 4 5
+Sum 1-100 = 5050
+
+Powers of 2: 1 2 4 8 16 32 64 128
+
+do-while: 1 2 3 4 5
+
+Students:
+  Hello, Aanya!  ...
+
+Triangle:
+*
+* *  ... (5 rows)</div>
+      </div>
+      <div class="exercise">
+        <div class="exercise-top"><span class="ex-badge">Exercise</span><h4>Loops</h4></div>
+        <ol><li>Print Fibonacci series up to 20 terms using a <code>for</code> loop.</li><li>Find all prime numbers between 1 and 100 using nested loops (Sieve concept).</li><li>Use a range-based for to find the average of a vector of marks.</li></ol>
+      </div>
+    </div><div class="divider"></div>
+
+    <!-- CPP CH4 -->
+    <div class="chapter reveal" id="cpp-ch4">
+      <div class="chapter-header"><span class="ch-num">Ch 04</span><h2>Functions &amp; References</h2></div>
+      <div class="section">
+        <div class="concept-box">
+          C++ adds powerful enhancements over C functions:<br/>
+          <strong>References</strong>: <code>void swap(int &amp;a, int &amp;b)</code> — clean pass-by-reference without pointers<br/>
+          <strong>Function overloading</strong>: same name, different parameter types<br/>
+          <strong>Default arguments</strong>: <code>void greet(string name = "Student")</code><br/>
+          <strong>Inline functions</strong>: <code>inline int square(int x) { return x*x; }</code>
+        </div>
+      </div>
+      <div class="editor-block">
+        <div class="editor-topbar">
+          <div style="display:flex;align-items:center;"><div class="editor-dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><span class="editor-title">✏️ Study It — Functions in C++</span></div>
+          <div class="editor-actions"><button class="btn-reset" onclick="resetEd('cpp4')">↺ Reset</button></div>
+        </div>
+        <textarea id="cpp4">
+#include <iostream>
+#include <string>
+using namespace std;
+
+// Default argument
+void greet(string name = "Student") {
+    cout << "Hello, " << name << "!\n";
+}
+
+// Function overloading — same name, different types
+double area(double r) {
+    return 3.14159 * r * r;  // circle
+}
+double area(double l, double b) {
+    return l * b;              // rectangle
+}
+int area(int side) {
+    return side * side;        // square
+}
+
+// Reference parameters — no pointers needed!
+void swap(int &a, int &b) {
+    int temp = a; a = b; b = temp;
+}
+
+// Inline function
+inline int square(int x) { return x * x; }
+
+// Recursive
+int fibonacci(int n) {
+    if (n <= 1) return n;
+    return fibonacci(n-1) + fibonacci(n-2);
+}
+
+int main() {
+    greet("Aanya");
+    greet();  // uses default
+
+    cout << "\nCircle area r=5    : " << area(5.0)     << "\n";
+    cout << "Rectangle 8x4      : " << area(8.0,4.0) << "\n";
+    cout << "Square side=6      : " << area(6)        << "\n";
+
+    int x = 10, y = 20;
+    cout << "\nBefore: " << x << ", " << y << "\n";
+    swap(x, y);
+    cout << "After : " << x << ", " << y << "\n";
+
+    cout << "\nFibonacci: ";
+    for (int i = 0; i < 10; i++) {
+        cout << fibonacci(i) << " ";
+    }
+    cout << "\n";
+
+    cout << "Squares: ";
+    for (int i = 1; i <= 7; i++) cout << square(i) << " ";
+    cout << "\n";
+
+    return 0;
+}</textarea>
+        <div class="out-label">▶ Expected Output</div>
+        <div class="out-area idle" id="out-cpp4">Hello, Aanya!
+Hello, Student!
+
+Circle area r=5    : 78.5397
+Rectangle 8x4      : 32
+Square side=6      : 36
+
+Before: 10, 20
+After : 20, 10
+
+Fibonacci: 0 1 1 2 3 5 8 13 21 34
+Squares: 1 4 9 16 25 36 49</div>
+      </div>
+      <div class="exercise">
+        <div class="exercise-top"><span class="ex-badge">Exercise</span><h4>Functions</h4></div>
+        <ol><li>Overload a function <code>max()</code> to work with int, double, and string.</li><li>Write a function using references to sort 3 numbers in ascending order.</li><li>Write a recursive function for power: <code>pow(base, exp)</code>.</li></ol>
+      </div>
+    </div><div class="divider"></div>
+
+    <!-- CPP CH5 -->
+    <div class="chapter reveal" id="cpp-ch5">
+      <div class="chapter-header"><span class="ch-num">Ch 05</span><h2>Arrays, Vectors &amp; STL</h2></div>
+      <div class="section">
+        <div class="concept-box">
+          C-style arrays work in C++. But prefer <strong>STL containers</strong>:<br/>
+          <code>vector&lt;T&gt;</code> — dynamic array that grows automatically<br/>
+          <code>map&lt;K,V&gt;</code> — key-value pairs (like a dictionary)<br/>
+          <code>set&lt;T&gt;</code> — unique sorted values<br/>
+          <code>pair&lt;T1,T2&gt;</code> — two values together<br/>
+          STL algorithms: <code>#include &lt;algorithm&gt;</code> → <code>sort()</code> <code>find()</code> <code>min()</code> <code>max()</code> <code>reverse()</code>
+        </div>
+      </div>
+      <div class="editor-block">
+        <div class="editor-topbar">
+          <div style="display:flex;align-items:center;"><div class="editor-dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><span class="editor-title">✏️ Study It — STL &amp; Vectors</span></div>
+          <div class="editor-actions"><button class="btn-reset" onclick="resetEd('cpp5')">↺ Reset</button></div>
+        </div>
+        <textarea id="cpp5">
+#include <iostream>
+#include <vector>
+#include <map>
+#include <set>
+#include <algorithm>
+#include <string>
+using namespace std;
+
+int main() {
+    // VECTOR
+    vector<int> marks = {78, 85, 90, 62, 88};
+    marks.push_back(95);
+
+    cout << "Marks: ";
+    for (int m : marks) cout << m << " ";
+    cout << "\n";
+
+    sort(marks.begin(), marks.end());
+    cout << "Sorted: ";
+    for (int m : marks) cout << m << " ";
+    cout << "\n";
+
+    cout << "Max: " << *max_element(marks.begin(), marks.end()) << "\n";
+    cout << "Min: " << *min_element(marks.begin(), marks.end()) << "\n";
+
+    // MAP — key-value
+    map<string, int> scores;
+    scores["Aanya"] = 95;
+    scores["Rohan"] = 80;
+    scores["Priya"] = 72;
+    scores["Sam"]   = 88;
+
+    cout << "\nStudent Scores (sorted by name):\n";
+    for (auto& [name, score] : scores) {
+        cout << "  " << name << " : " << score << "\n";
+    }
+
+    // SET — unique sorted values
+    set<int> nums = {5, 3, 8, 1, 3, 5, 9, 1};
+    cout << "\nSet (unique+sorted): ";
+    for (int n : nums) cout << n << " ";
+    cout << "\n";
+
+    // STL algorithms
+    vector<int> v = {5, 3, 8, 1, 9, 2, 7};
+    reverse(v.begin(), v.end());
+    cout << "Reversed: ";
+    for (int x : v) cout << x << " ";
+    cout << "\n";
+
+    return 0;
+}</textarea>
+        <div class="out-label">▶ Expected Output</div>
+        <div class="out-area idle" id="out-cpp5">Marks: 78 85 90 62 88 95
+Sorted: 62 78 85 88 90 95
+Max: 95, Min: 62
+
+Student Scores:
+  Aanya : 95
+  Priya : 72
+  Rohan : 80
+  Sam   : 88
+
+Set (unique+sorted): 1 3 5 8 9
+Reversed: 7 2 9 1 8 3 5</div>
+      </div>
+      <div class="exercise">
+        <div class="exercise-top"><span class="ex-badge">Exercise</span><h4>STL</h4></div>
+        <ol><li>Create a <code>vector</code> of student names and sort them alphabetically.</li><li>Use a <code>map</code> to store and look up subject marks.</li><li>Remove duplicate numbers from a vector using a <code>set</code>.</li></ol>
+      </div>
+    </div><div class="divider"></div>
+
+    <!-- CPP CH6 -->
+    <div class="chapter reveal" id="cpp-ch6">
+      <div class="chapter-header"><span class="ch-num">Ch 06</span><h2>OOP — Classes &amp; Objects</h2></div>
+      <div class="section">
+        <h3>The Heart of C++</h3>
+        <div class="concept-box">
+          <code>class Name { public: private: protected: };</code><br/>
+          <strong>Constructor</strong>: same name as class, called on object creation<br/>
+          <strong>Destructor</strong>: <code>~ClassName()</code>, called when object is destroyed<br/>
+          <strong>Access specifiers</strong>: <code>public</code> (accessible from anywhere), <code>private</code> (class only), <code>protected</code> (class + subclasses)<br/>
+          <strong>Encapsulation</strong>: hide data with <code>private</code>, expose via <code>public</code> getters/setters
+        </div>
+      </div>
+      <div class="editor-block">
+        <div class="editor-topbar">
+          <div style="display:flex;align-items:center;"><div class="editor-dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><span class="editor-title">✏️ Study It — Classes in C++</span></div>
+          <div class="editor-actions"><button class="btn-reset" onclick="resetEd('cpp6')">↺ Reset</button></div>
+        </div>
+        <textarea id="cpp6">
+#include <iostream>
+#include <string>
+using namespace std;
+
+class Student {
+private:
+    string name;
+    int    age;
+    double marks;
+
+public:
+    // Constructor
+    Student(string n, int a, double m) : name(n), age(a), marks(m) {}
+
+    // Getters
+    string getName()  const { return name; }
+    double getMarks() const { return marks; }
+
+    // Setter
+    void setMarks(double m) {
+        if (m >= 0 && m <= 100) marks = m;
+    }
+
+    string getGrade() const {
+        if (marks >= 90) return "A+";
+        if (marks >= 80) return "A";
+        if (marks >= 70) return "B";
+        return "C";
+    }
+
+    void display() const {
+        cout << "Name: " << name
+             << " | Age: " << age
+             << " | Marks: " << marks
+             << " | Grade: " << getGrade() << "\n";
+    }
+
+    // Destructor
+    ~Student() {
+        // cleanup (usually for dynamic memory)
+    }
+};
+
+int main() {
+    Student s1("Aanya", 15, 95.0);
+    Student s2("Rohan", 16, 80.5);
+    Student s3("Priya", 15, 72.0);
+
+    s1.display();
+    s2.display();
+    s3.display();
+
+    // Setter
+    s3.setMarks(76.5);
+    cout << "\nAfter update: ";
+    s3.display();
+
+    return 0;
+}</textarea>
+        <div class="out-label">▶ Expected Output</div>
+        <div class="out-area idle" id="out-cpp6">Name: Aanya | Age: 15 | Marks: 95 | Grade: A+
+Name: Rohan | Age: 16 | Marks: 80.5 | Grade: A
+Name: Priya | Age: 15 | Marks: 72 | Grade: B
+
+After update: Name: Priya | Age: 15 | Marks: 76.5 | Grade: B</div>
+      </div>
+      <div class="exercise">
+        <div class="exercise-top"><span class="ex-badge">Exercise</span><h4>Classes</h4></div>
+        <ol><li>Create a <code>Rectangle</code> class with private length &amp; breadth and public <code>area()</code>, <code>perimeter()</code>.</li><li>Create a <code>BankAccount</code> class with <code>deposit()</code>, <code>withdraw()</code> (check balance), and <code>getBalance()</code>.</li><li>Add a static member to <code>Student</code> to count total students created.</li></ol>
+      </div>
+    </div><div class="divider"></div>
+
+    <!-- CPP CH7 -->
+    <div class="chapter reveal" id="cpp-ch7">
+      <div class="chapter-header"><span class="ch-num">Ch 07</span><h2>Inheritance</h2></div>
+      <div class="section">
+        <div class="concept-box">
+          <code>class Child : public Parent { };</code><br/>
+          Child inherits all public and protected members of Parent.<br/>
+          Use <code>Parent::method()</code> or constructor initialiser to call parent methods.<br/>
+          Types: single, multiple, multilevel, hierarchical, hybrid inheritance.
+        </div>
+      </div>
+      <div class="editor-block">
+        <div class="editor-topbar">
+          <div style="display:flex;align-items:center;"><div class="editor-dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><span class="editor-title">✏️ Study It — Inheritance</span></div>
+          <div class="editor-actions"><button class="btn-reset" onclick="resetEd('cpp7')">↺ Reset</button></div>
+        </div>
+        <textarea id="cpp7">
+#include <iostream>
+#include <string>
+using namespace std;
+
+// Base class
+class Person {
+protected:
+    string name;
+    int    age;
+public:
+    Person(string n, int a) : name(n), age(a) {}
+    void introduce() {
+        cout << "Hi! I'm " << name << ", age " << age << ".\n";
+    }
+};
+
+// Single inheritance
+class Student : public Person {
+private:
+    double marks;
+    string school;
+public:
+    Student(string n, int a, double m, string s)
+        : Person(n, a), marks(m), school(s) {}
+
+    void display() {
+        introduce();  // inherited
+        cout << "School: " << school
+             << " | Marks: " << marks << "\n";
+    }
+};
+
+// Multilevel inheritance
+class Prefect : public Student {
+private:
+    string role;
+public:
+    Prefect(string n, int a, double m, string s, string r)
+        : Student(n, a, m, s), role(r) {}
+
+    void display() {
+        Student::display();
+        cout << "Role: " << role << "\n";
+    }
+};
+
+// Multiple inheritance
+class Teacher : public Person {
+private:
+    string subject;
+public:
+    Teacher(string n, int a, string sub)
+        : Person(n, a), subject(sub) {}
+    void display() {
+        introduce();
+        cout << "Teaches: " << subject << "\n";
+    }
+};
+
+int main() {
+    Student s("Aanya", 15, 95.0, "Sunrise School");
+    s.display();
+
+    cout << "\n";
+    Prefect p("Rohan", 16, 88.0, "Sunrise School", "Head Boy");
+    p.display();
+
+    cout << "\n";
+    Teacher t("Mr. Kumar", 35, "Mathematics");
+    t.display();
+
+    return 0;
+}</textarea>
+        <div class="out-label">▶ Expected Output</div>
+        <div class="out-area idle" id="out-cpp7">Hi! I'm Aanya, age 15.
+School: Sunrise School | Marks: 95
+
+Hi! I'm Rohan, age 16.
+School: Sunrise School | Marks: 88
+Role: Head Boy
+
+Hi! I'm Mr. Kumar, age 35.
+Teaches: Mathematics</div>
+      </div>
+      <div class="exercise">
+        <div class="exercise-top"><span class="ex-badge">Exercise</span><h4>Inheritance</h4></div>
+        <ol><li>Create a <code>Shape</code> base class and derive <code>Circle</code>, <code>Rectangle</code>, and <code>Triangle</code>.</li><li>Implement multilevel: <code>Animal → Mammal → Dog</code>.</li><li>Use protected members to share data between base and derived classes.</li></ol>
+      </div>
+    </div><div class="divider"></div>
+
+    <!-- CPP CH8 -->
+    <div class="chapter reveal" id="cpp-ch8">
+      <div class="chapter-header"><span class="ch-num">Ch 08</span><h2>Polymorphism</h2></div>
+      <div class="section">
+        <div class="concept-box">
+          <strong>Compile-time (static)</strong>: function overloading, operator overloading<br/>
+          <strong>Runtime (dynamic)</strong>: virtual functions + base class pointer/reference<br/>
+          <code>virtual</code> keyword enables runtime dispatch<br/>
+          <code>override</code> keyword (C++11) — makes overriding explicit and safe<br/>
+          <code>pure virtual</code>: <code>virtual void draw() = 0;</code> → makes class abstract
+        </div>
+      </div>
+      <div class="editor-block">
+        <div class="editor-topbar">
+          <div style="display:flex;align-items:center;"><div class="editor-dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><span class="editor-title">✏️ Study It — Polymorphism</span></div>
+          <div class="editor-actions"><button class="btn-reset" onclick="resetEd('cpp8')">↺ Reset</button></div>
+        </div>
+        <textarea id="cpp8">
+#include <iostream>
+#include <vector>
+#include <string>
+#include <cmath>
+using namespace std;
+
+// Abstract base class
+class Shape {
+public:
+    virtual double area()      const = 0;  // pure virtual
+    virtual double perimeter() const = 0;
+    virtual string name()      const = 0;
+
+    void describe() const {
+        cout << name() << ": area=" << area()
+             << ", perimeter=" << perimeter() << "\n";
+    }
+
+    virtual ~Shape() {}
+};
+
+class Circle : public Shape {
+    double r;
+public:
+    Circle(double r) : r(r) {}
+    double area()      const override { return M_PI * r * r; }
+    double perimeter() const override { return 2 * M_PI * r; }
+    string name()      const override { return "Circle(r=" + to_string((int)r) + ")"; }
+};
+
+class Rectangle : public Shape {
+    double l, b;
+public:
+    Rectangle(double l, double b) : l(l), b(b) {}
+    double area()      const override { return l * b; }
+    double perimeter() const override { return 2*(l+b); }
+    string name()      const override { return "Rectangle"; }
+};
+
+class Triangle : public Shape {
+    double a, b, c;
+public:
+    Triangle(double a, double b, double c) : a(a), b(b), c(c) {}
+    double perimeter() const override { return a+b+c; }
+    double area() const override {
+        double s = perimeter()/2;
+        return sqrt(s*(s-a)*(s-b)*(s-c));
+    }
+    string name() const override { return "Triangle"; }
+};
+
+int main() {
+    // Polymorphism via base class pointer
+    vector<Shape*> shapes = {
+        new Circle(5),
+        new Rectangle(8, 4),
+        new Triangle(3, 4, 5)
+    };
+
+    for (Shape* s : shapes) {
+        s->describe();
+    }
+
+    // Cleanup
+    for (Shape* s : shapes) delete s;
+
+    return 0;
+}</textarea>
+        <div class="out-label">▶ Expected Output</div>
+        <div class="out-area idle" id="out-cpp8">Circle(r=5): area=78.5398, perimeter=31.4159
+Rectangle: area=32, perimeter=24
+Triangle: area=6, perimeter=12</div>
+      </div>
+      <div class="exercise">
+        <div class="exercise-top"><span class="ex-badge">Exercise</span><h4>Polymorphism</h4></div>
+        <ol><li>Add a <code>Square</code> class that inherits from <code>Rectangle</code>.</li><li>Overload the <code>+</code> operator for a <code>Vector2D</code> class.</li><li>Create an abstract <code>Animal</code> class with virtual <code>sound()</code>; derive Dog, Cat, Bird.</li></ol>
+      </div>
+    </div><div class="divider"></div>
+
+    <!-- CPP CH9 -->
+    <div class="chapter reveal" id="cpp-ch9">
+      <div class="chapter-header"><span class="ch-num">Ch 09</span><h2>Templates</h2></div>
+      <div class="section">
+        <div class="concept-box">
+          Templates let you write <strong>generic code</strong> that works with any data type.<br/>
+          <code>template &lt;typename T&gt;</code> — function template<br/>
+          <code>template &lt;typename T&gt; class Box { };</code> — class template<br/>
+          The compiler generates specific versions for each type used — zero runtime cost.
+        </div>
+      </div>
+      <div class="editor-block">
+        <div class="editor-topbar">
+          <div style="display:flex;align-items:center;"><div class="editor-dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><span class="editor-title">✏️ Study It — Templates</span></div>
+          <div class="editor-actions"><button class="btn-reset" onclick="resetEd('cpp9')">↺ Reset</button></div>
+        </div>
+        <textarea id="cpp9">
+#include <iostream>
+#include <string>
+#include <vector>
+using namespace std;
+
+// Function template — works for any type
+template <typename T>
+T getMax(T a, T b) {
+    return (a > b) ? a : b;
+}
+
+template <typename T>
+void printArray(const vector<T>& arr, string label = "Array") {
+    cout << label << ": ";
+    for (const T& item : arr) {
+        cout << item << " ";
+    }
+    cout << "\n";
+}
+
+// Class template
+template <typename T>
+class Box {
+private:
+    T value;
+public:
+    Box(T v) : value(v) {}
+    T get() const { return value; }
+    void set(T v) { value = v; }
+    void display() const {
+        cout << "Box contains: " << value << "\n";
+    }
+};
+
+// Template with multiple types
+template <typename T, typename U>
+void printPair(T first, U second) {
+    cout << "(" << first << ", " << second << ")\n";
+}
+
+int main() {
+    // Function template
+    cout << "Max(3, 7)     = " << getMax(3, 7) << "\n";
+    cout << "Max(3.5, 2.1) = " << getMax(3.5, 2.1) << "\n";
+    cout << "Max(\"apple\",\"mango\") = " << getMax(string("apple"), string("mango")) << "\n";
+
+    // Vector template
+    vector<int>    nums = {5, 3, 8, 1, 9};
+    vector<string> strs = {"Python","C","C++"};
+    printArray(nums, "Integers");
+    printArray(strs, "Languages");
+
+    // Class template
+    Box<int>    ibox(42);
+    Box<string> sbox("Hello");
+    Box<double> dbox(3.14);
+    ibox.display();
+    sbox.display();
+    dbox.display();
+
+    // Multi-type template
+    printPair("Name", "Rohan");
+    printPair("Age",  16);
+    printPair(3.14,   "Pi");
+
+    return 0;
+}</textarea>
+        <div class="out-label">▶ Expected Output</div>
+        <div class="out-area idle" id="out-cpp9">Max(3, 7)     = 7
+Max(3.5, 2.1) = 3.5
+Max("apple","mango") = mango
+Integers: 5 3 8 1 9
+Languages: Python C C++
+Box contains: 42
+Box contains: Hello
+Box contains: 3.14
+(Name, Rohan)
+(Age, 16)
+(3.14, Pi)</div>
+      </div>
+      <div class="exercise">
+        <div class="exercise-top"><span class="ex-badge">Exercise</span><h4>Templates</h4></div>
+        <ol><li>Write a template function <code>swap(T &a, T &b)</code> that works for all types.</li><li>Create a template class <code>Stack&lt;T&gt;</code> with <code>push()</code>, <code>pop()</code>, and <code>top()</code>.</li><li>Write a template function to sort any vector using bubble sort.</li></ol>
+      </div>
+    </div><div class="divider"></div>
+
+    <!-- CPP CH10 -->
+    <div class="chapter reveal" id="cpp-ch10">
+      <div class="chapter-header"><span class="ch-num">Ch 10</span><h2>File I/O with Streams</h2></div>
+      <div class="section">
+        <div class="concept-box">
+          C++ uses <code>#include &lt;fstream&gt;</code> for file operations:<br/>
+          <code>ofstream</code> — output (write) file stream<br/>
+          <code>ifstream</code> — input (read) file stream<br/>
+          <code>fstream</code> — both read and write<br/>
+          Check <code>if (!file)</code> to verify the file opened successfully.
+        </div>
+      </div>
+      <div class="editor-block">
+        <div class="editor-topbar">
+          <div style="display:flex;align-items:center;"><div class="editor-dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><span class="editor-title">✏️ Study It — File I/O in C++</span></div>
+          <div class="editor-actions"><button class="btn-reset" onclick="resetEd('cpp10')">↺ Reset</button></div>
+        </div>
+        <textarea id="cpp10">
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <vector>
+using namespace std;
+
+struct Student {
+    string name;
+    int    marks;
+};
+
+int main() {
+    // Write to file
+    ofstream outFile("students.txt");
+    if (!outFile) {
+        cerr << "Error: cannot open file!\n";
+        return 1;
+    }
+    vector<Student> batch = {
+        {"Aanya", 95}, {"Rohan", 80},
+        {"Priya", 72}, {"Sam", 88}
+    };
+    for (const auto& s : batch) {
+        outFile << s.name << " " << s.marks << "\n";
+    }
+    outFile.close();
+    cout << "File written successfully.\n";
+
+    // Read from file
+    ifstream inFile("students.txt");
+    if (!inFile) {
+        cerr << "Error: cannot read file!\n";
+        return 1;
+    }
+    string name;
+    int    marks;
+    cout << "\nReading students:\n";
+    while (inFile >> name >> marks) {
+        cout << "  " << name << " : " << marks << "\n";
+    }
+    inFile.close();
+
+    // Append
+    ofstream appFile("students.txt", ios::app);
+    appFile << "Meera 91\n";
+    appFile.close();
+    cout << "\nMeera appended.\n";
+
+    return 0;
+}</textarea>
+        <div class="out-label">▶ Expected Output</div>
+        <div class="out-area idle" id="out-cpp10">File written successfully.
+
+Reading students:
+  Aanya : 95
+  Rohan : 80
+  Priya : 72
+  Sam   : 88
+
+Meera appended.</div>
+      </div>
+      <div class="exercise">
+        <div class="exercise-top"><span class="ex-badge">Exercise</span><h4>File I/O</h4></div>
+        <ol><li>Write student objects to a file and read them back into a vector.</li><li>Count the number of words in a text file using <code>ifstream</code>.</li><li>Implement a simple text-based database: add, view, and search records in a file.</li></ol>
+      </div>
+    </div><div class="divider"></div>
+
+    <!-- CPP SUMMARY -->
+    <div class="chapter reveal" id="cpp-summary">
+      <div class="chapter-header"><span class="ch-num">Summary</span><h2>C++ Quick Reference</h2></div>
+      <table class="summary-table">
+        <thead><tr><th>Concept</th><th>Syntax</th><th>Example</th></tr></thead>
+        <tbody>
+          <tr><td>Output / Input</td><td><code>cout / cin</code></td><td><code>cout &lt;&lt; "Hi " &lt;&lt; name;</code></td></tr>
+          <tr><td>String</td><td><code>string</code></td><td><code>string s = "hello";</code></td></tr>
+          <tr><td>Reference</td><td><code>type &amp;ref</code></td><td><code>void swap(int &amp;a, int &amp;b)</code></td></tr>
+          <tr><td>Vector</td><td><code>vector&lt;T&gt;</code></td><td><code>vector&lt;int&gt; v = {1,2,3};</code></td></tr>
+          <tr><td>Map</td><td><code>map&lt;K,V&gt;</code></td><td><code>map&lt;string,int&gt; m;</code></td></tr>
+          <tr><td>Class</td><td><code>class / public / private</code></td><td><code>class Student { };</code></td></tr>
+          <tr><td>Constructor</td><td><code>ClassName(params)</code></td><td><code>Student(string n, int a)</code></td></tr>
+          <tr><td>Inheritance</td><td><code>class Child : public Parent</code></td><td><code>class Prefect : public Student</code></td></tr>
+          <tr><td>Virtual</td><td><code>virtual / override</code></td><td><code>virtual double area() = 0;</code></td></tr>
+          <tr><td>Template</td><td><code>template&lt;typename T&gt;</code></td><td><code>T getMax(T a, T b)</code></td></tr>
+          <tr><td>File write</td><td><code>ofstream</code></td><td><code>ofstream f("out.txt");</code></td></tr>
+          <tr><td>File read</td><td><code>ifstream</code></td><td><code>ifstream f("in.txt");</code></td></tr>
+          <tr><td>Auto</td><td><code>auto</code></td><td><code>auto x = 3.14;</code></td></tr>
+          <tr><td>Range-for</td><td><code>for(auto x : col)</code></td><td><code>for(auto n : nums)</code></td></tr>
+        </tbody>
+      </table>
+      <div class="tips-grid">
+        <div class="tip-card"><div class="tip-num">01</div><p>Prefer <code>string</code> over <code>char[]</code> in C++ for easier, safer string handling.</p></div>
+        <div class="tip-card"><div class="tip-num">02</div><p>Use <code>vector</code> instead of raw arrays — they're safer and automatically resize.</p></div>
+        <div class="tip-card"><div class="tip-num">03</div><p>Always declare destructors <code>virtual</code> in base classes to avoid memory leaks.</p></div>
+        <div class="tip-card"><div class="tip-num">04</div><p>Use <code>const</code> wherever possible — it prevents accidental modifications.</p></div>
+        <div class="tip-card"><div class="tip-num">05</div><p>Compile with <code>g++ -std=c++17 -Wall</code> to use modern features and catch warnings.</p></div>
+        <div class="tip-card"><div class="tip-num">06</div><p>RAII: Acquire resources in constructors, release in destructors — C++'s golden rule.</p></div>
+      </div>
+    </div>
+  </div>
+</div><!-- /page-cpp -->
+
+<!-- ═══════════════════════════════════════════
+     FOOTER
+═══════════════════════════════════════════ -->
+<footer>
+  <div class="footer-logo">Code<span>Learn</span></div>
+  <div class="footer-langs">
+    <span style="color:var(--python)">🐍 Python</span>
+    <span style="color:var(--text-muted)">·</span>
+    <span style="color:var(--c-lang)">⚙️ C</span>
+    <span style="color:var(--text-muted)">·</span>
+    <span style="color:var(--cpp)">🔷 C++</span>
+  </div>
+  <div class="footer-instructor">UNNIKRISHNAN</div>
+  <div class="footer-role">Computer Science &amp; Programming Instructor · Classes 8–12</div>
+  <div class="footer-contact">📞 +91 80894 12267</div>
+  <div class="footer-copy">© 2025 CodeLearn. All rights reserved. Built for curious minds.</div>
+</footer>
+
+<!-- ═══════════════════════════════════════════
+     JAVASCRIPT
+═══════════════════════════════════════════ -->
+<script>
+
+/* ── FLOATING CODE SYMBOLS ── */
+(function() {
+  const symbols = [
+    'int', 'def', 'class', 'for', 'while', 'if', 'else', 'return',
+    'print()', 'cout<<', 'scanf()', '#include', 'void', 'struct',
+    'public:', 'vector<>', 'template', 'nullptr', '{ }', '[ ]',
+    '0xFF', '&&', '||', '++', '--', '::', '->', '*ptr', '&ref',
+    'try:', 'except', 'import', 'lambda', 'auto', 'bool'
+  ];
+  const container = document.getElementById('floatSymbols');
+  for (let i = 0; i < 28; i++) {
+    const el = document.createElement('span');
+    el.className = 'fsym';
+    el.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+    el.style.left  = Math.random() * 100 + 'vw';
+    el.style.bottom = '-60px';
+    el.style.animationDuration = (12 + Math.random() * 20) + 's';
+    el.style.animationDelay   = (Math.random() * 20) + 's';
+    container.appendChild(el);
+  }
+})();
+
+/* ── CANVAS BACKGROUND ── */
+(function() {
+  const canvas = document.getElementById('bg-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, particles = [];
+
+  function resize() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  for (let i = 0; i < 60; i++) {
+    particles.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: 1 + Math.random() * 2,
+      vx: (Math.random() - 0.5) * 0.3,
+      vy: (Math.random() - 0.5) * 0.3,
+      hue: [50, 185, 270][Math.floor(Math.random()*3)]
+    });
+  }
+
+  function drawFrame() {
+    ctx.clearRect(0, 0, W, H);
+    particles.forEach(p => {
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0) p.x = W;
+      if (p.x > W) p.x = 0;
+      if (p.y < 0) p.y = H;
+      if (p.y > H) p.y = 0;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      ctx.fillStyle = `hsla(${p.hue},70%,65%,0.6)`;
+      ctx.fill();
+    });
+    // Draw connecting lines
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i+1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < 120) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(100,150,255,${(1 - dist/120) * 0.12})`;
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(drawFrame);
+  }
+  drawFrame();
+})();
+
+/* ── THEME TOGGLE ── */
+function toggleTheme() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const newTheme = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', newTheme);
+  const cmTheme = newTheme === 'dark' ? 'dracula' : 'eclipse';
+  Object.values(editors).forEach(ed => ed.setOption('theme', cmTheme));
+}
+
+/* ── SPA NAVIGATION ── */
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  document.getElementById('nb-' + id).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  initReveal();
+}
+
+function scrollToId(id) {
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ── CODEMIRROR EDITORS ── */
+const editors  = {};
+const defaults = {};
+
+function initAllEditors() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const theme  = isDark ? 'dracula' : 'eclipse';
+
+  document.querySelectorAll('textarea[id]').forEach(ta => {
+    const id = ta.id;
+    defaults[id] = ta.value.trim();
+    const isClike = id.startsWith('c') && !id.startsWith('cpp') ?
+                    'text/x-csrc' :
+                    id.startsWith('cpp') ? 'text/x-c++src' : 'python';
+
+    let mode = 'python';
+    if (id.startsWith('cpp')) mode = 'text/x-c++src';
+    else if (id.startsWith('c'))  mode = 'text/x-csrc';
+
+    editors[id] = CodeMirror.fromTextArea(ta, {
+      mode, theme,
+      lineNumbers: true,
+      autoCloseBrackets: true,
+      matchBrackets: true,
+      indentUnit: 4,
+      tabSize: 4,
+      indentWithTabs: false,
+      extraKeys: { Tab: cm => cm.replaceSelection('    ') }
+    });
+  });
+}
+
+function resetEd(id) {
+  if (editors[id]) editors[id].setValue(defaults[id]);
+  const outId = 'out-' + id;
+  const outEl = document.getElementById(outId);
+  if (outEl && outEl.classList.contains('out-area')) {
+    outEl.textContent = 'Click ▶ Run to execute...';
+    outEl.className = 'out-area idle';
+  }
+}
+
+/* ── SKULPT PYTHON RUNNER ── */
+function runPy(id) {
+  const outEl = document.getElementById('out-' + id);
+  const code  = editors[id].getValue();
+  if (!outEl) return;
+
+  outEl.textContent = '';
+  outEl.className = 'out-area';
+  let output = '';
+
+  Sk.configure({
+    output: txt => {
+      output += txt;
+      outEl.textContent = output;
+      outEl.className = 'out-area success';
+    },
+    read: x => {
+      if (Sk.builtinFiles?.files[x]) return Sk.builtinFiles.files[x];
+      throw "File not found (file I/O not supported in browser — run locally).";
+    },
+    inputfun: prompt => new Promise(res => res(window.prompt(prompt || '') || '')),
+    inputfunTakesPrompt: true,
+    __future__: Sk.python3
+  });
+
+  Sk.misceval.asyncToPromise(() =>
+    Sk.importMainWithBody('<stdin>', false, code, true)
+  ).then(() => {
+    if (!output) { outEl.textContent = '(No output)'; outEl.className = 'out-area idle'; }
+  }).catch(err => {
+    let msg = err.toString();
+    if (err.args?.v?.[0]?.v) msg = err.tp$name + ': ' + err.args.v[0].v;
+    outEl.textContent = '⚠ ' + msg;
+    outEl.className = 'out-area error';
+  });
+}
+
+/* ── SCROLL REVEAL ── */
+function initReveal() {
+  setTimeout(() => {
+    const reveals = document.querySelectorAll('.page.active .reveal');
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+    }, { threshold: 0.08 });
+    reveals.forEach(r => { r.classList.remove('visible'); obs.observe(r); });
+  }, 50);
+}
+
+/* ── INIT ── */
+window.addEventListener('DOMContentLoaded', () => {
+  initAllEditors();
+  initReveal();
+  // Scroll reveal for home page too
+  const homeObs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.08 });
+  document.querySelectorAll('#page-home .reveal').forEach(r => homeObs.observe(r));
+});
+</script>
+</body>
+</html>
